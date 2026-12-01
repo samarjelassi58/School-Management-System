@@ -69,6 +69,7 @@ function Eleves({ token }) {
           error={error}
           entriesPerPage={entriesPerPage}
           currentPage={currentPage}
+          setCurrentPage={setCurrentPage}
           handleAddSuccess={handleAddSuccess}
         />
 

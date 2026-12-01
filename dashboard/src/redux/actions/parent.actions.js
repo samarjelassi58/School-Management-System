@@ -54,10 +54,7 @@ export const ajouterParentAPI = (data, token) => async (dispatch) => {
       login: data.login,
       nom: data.nom,
       prenom: data.prenom,
-      email: data.email,
-      telephone: data.telephone,
       motDePasse: data.motDePasse,
-      dateNaissance: new Date(data.dateNaissance).toISOString(), // Ensure proper date format
       studentIds: data.enfants,
     };
 
@@ -68,7 +65,7 @@ export const ajouterParentAPI = (data, token) => async (dispatch) => {
       },
     });
 
-    dispatch({ type: ADD_PARENT_SUCCESS, payload: res.data });
+    dispatch({ type: ADD_PARENT_SUCCESS, payload: { ...res.data.data, _id: res.data.data.id } });
     return res.data; // Return the response data
   } catch (err) {
     const errorMessage = err.response?.data?.message || err.message;
@@ -107,6 +104,7 @@ export const deleteParentAPI = (id, token) => async (dispatch) => {
       type: DELETE_PARENT_FAIL,
       payload: err.response?.data?.message || err.message,
     });
+    throw err;
   }
 };
 
@@ -126,7 +124,7 @@ export const updateParentAPI = (parentId, data, token) => async (dispatch) => {
 
     dispatch({
       type: UPDATE_PARENT_SUCCESS,
-      payload: res.data, // Adjust based on your API response structure
+      payload: res.data.data,
     });
     return res.data; // Return the response data for the component
   } catch (err) {
@@ -156,6 +154,7 @@ export const deleteChildAssociationAPI =
         type: DELETE_PARENT_CHILD_FAIL,
         payload: err.response?.data?.message || err.message,
       });
+      throw err;
     }
   };
 
@@ -174,8 +173,7 @@ export const addParentChildAPI =
         }
       );
 
-      // Supposons que res.data.élèves contient la liste des élèves ajoutés
-      dispatch({ type: ADD_PARENT_CHILD_SUCCESS, payload: res.data.élèves });
+      dispatch({ type: ADD_PARENT_CHILD_SUCCESS });
       return res.data;
     } catch (err) {
       const errorMessage = err.response?.data?.message || err.message;

@@ -91,6 +91,7 @@ function Parents({ token }) {
           onSuccess={() => {
             setShowModal(false);
             setRefresh(prev => !prev); // Toggle pour déclencher useEffect
+            dispatch(getStudentsAPI(storedToken));
           }}
 
         />
@@ -100,7 +101,11 @@ function Parents({ token }) {
         <ModalChildren
           parentId={selectedParentId}
           token={storedToken}
-          onClose={() => setSelectedParentId(null)}
+          onClose={() => {
+            setSelectedParentId(null);
+            dispatch(getStudentsAPI(storedToken));
+            setRefresh(prev => !prev);
+          }}
         />
       )}
     </div>

@@ -94,7 +94,7 @@ const filteredStudents = students.filter((student) => {
                 <td className="p-3 font-medium">{item.nom} {item.prenom}</td>
                 <td className="p-3">{item.classe ? item.classe.nom : 'Classe inconnue'}</td>
                 <td className="p-3">
-                  {new Date(item.dateInscription || new Date()).toLocaleDateString()}
+                  {item.dateCreation ? new Date(item.dateCreation).toLocaleDateString("fr-FR") : "Non disponible"}
                 </td>
                 <td className="p-3">
                   <button
@@ -163,7 +163,7 @@ const filteredStudents = students.filter((student) => {
     <button
       className="px-3 py-1 border rounded"
       onClick={() => setCurrentPage(currentPage + 1)}
-      disabled={currentPage === totalPages}
+      disabled={currentPage >= totalPages}
     >
       Suivant
     </button>

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { getParentsAPI, deleteParentAPI } from "../../redux/actions/parent.actions";
+import { getStudentsAPI } from "../../redux/actions/student.actions";
 import ModalUpdateParent from "../modals/ModalUpdateParent";
 import ModalAddStudentToParent from "../modals/ModalAddStudentToParent"; // nouveau modal
 
@@ -50,8 +51,6 @@ const enfantsDisponibles = students?.filter((student) => !student.parent) || [];
   useEffect(() => {
     if (token) {
       dispatch(getParentsAPI(token));
-      // Ajouter aussi un fetch pour enfants sans parent
-      dispatch({ type: "FETCH_ENFANTS_DISPONIBLES", payload: token });
     }
   }, [dispatch, token, refresh]);
 
@@ -60,6 +59,7 @@ const enfantsDisponibles = students?.filter((student) => !student.parent) || [];
       try {
         await dispatch(deleteParentAPI(id, token));
         dispatch(getParentsAPI(token));
+        dispatch(getStudentsAPI(token));
       } catch (err) {
         alert("Erreur lors de la suppression.");
       }
@@ -121,7 +121,7 @@ const enfantsDisponibles = students?.filter((student) => !student.parent) || [];
                   </td>
 
                   <td className="p-3">
-                    {new Date(item.dateInscription || new Date()).toLocaleDateString()}
+                    {item.dateCreation ? new Date(item.dateCreation).toLocaleDateString("fr-FR") : "Non disponible"}
                   </td>
 
                   <td className="p-3">
@@ -186,6 +186,7 @@ const enfantsDisponibles = students?.filter((student) => !student.parent) || [];
           onSuccess={() => {
             closeAddStudentModal();
             dispatch(getParentsAPI(token)); // rafraîchir la liste des parents
+            dispatch(getStudentsAPI(token));
           }}
         />
       )}
@@ -227,7 +228,7 @@ const enfantsDisponibles = students?.filter((student) => !student.parent) || [];
           <button
             className="px-3 py-1 border rounded"
             onClick={() => setCurrentPage(currentPage + 1)}
-            disabled={currentPage === totalPages}
+            disabled={currentPage >= totalPages}
           >
             Suivant
           </button>

@@ -48,7 +48,7 @@ const ModalUpdateStudent = ({ isOpen, onClose, studentData }) => {
     const errors = {};
 
     Object.keys(formData).forEach((key) => {
-      if (!formData[key]) errors[key] = "Ce champ est requis.";
+      if (key !== "motDePasse" && !formData[key]) errors[key] = "Ce champ est requis.";
     });
 
     if (Object.keys(errors).length > 0) {
@@ -62,7 +62,9 @@ const ModalUpdateStudent = ({ isOpen, onClose, studentData }) => {
       return;
     }
 
-    dispatch(updateStudentAPI(studentData._id, formData, storedToken))
+    const dataToSend = { ...formData };
+    if (!dataToSend.motDePasse) delete dataToSend.motDePasse;
+    dispatch(updateStudentAPI(studentData._id, dataToSend, storedToken))
       .then(() => {
         setFormErrors({});
         onClose();
@@ -109,7 +111,7 @@ const ModalUpdateStudent = ({ isOpen, onClose, studentData }) => {
                 className={`w-full p-2 border rounded ${
                   formErrors[field] ? "border-red-500" : "border-gray-300"
                 }`}
-                required
+                required={field !== "motDePasse"}
               />
               {formErrors[field] && (
                 <p className="text-red-500 text-xs mt-1">{formErrors[field]}</p>
