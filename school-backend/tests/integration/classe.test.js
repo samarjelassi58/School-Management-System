@@ -107,11 +107,10 @@ describe("GET /api/classe/:id/matieres", () => {
     expect((await call("get", `/api/classe/${INVALID_ID}/matieres`, { token })).status).toBe(400);
   });
 
-  // Écart : une classe inexistante renvoie 200 avec une liste vide au lieu de 404
-  test("classe inexistante : comportement actuel (200, liste vide)", async () => {
+  // Bug connu : le code renvoie aujourd'hui 200 avec une liste vide pour une classe inexistante
+  test.failing("404 attendu pour une classe inexistante", async () => {
     const response = await call("get", `/api/classe/${newId()}/matieres`, { token });
 
-    expect(response.status).toBe(200);
-    expect(response.body.matieres).toEqual([]);
+    expect(response.status).toBe(404);
   });
 });
