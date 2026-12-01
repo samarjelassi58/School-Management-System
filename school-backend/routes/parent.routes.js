@@ -39,10 +39,15 @@ router.put(
 router.delete(
   "/:parentId/:studentId/enfants",
   auth,
-
+  checkRole(["admin"]),
   parentController.deleteParentChildren
 );
 
-router.post("/:parentId/enfants", auth, parentController.addParentChildren);
+router.post(
+  "/:parentId/enfants",
+  auth,
+  checkRole(["admin"]),
+  parentController.addParentChildren
+);
 
 module.exports = router;

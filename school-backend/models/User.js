@@ -26,6 +26,7 @@ const UserSchema = new mongoose.Schema(
       type: String,
       required: true,
       minlength: 6,
+      select: false,
     },
     role: {
       type: String,
@@ -39,5 +40,10 @@ const UserSchema = new mongoose.Schema(
   },
   { timestamps: true }
 );
+
+UserSchema.pre("save", async function () {
+  if (!this.isModified("motDePasse")) return;
+  this.motDePasse = await bcrypt.hash(this.motDePasse, 10);
+});
 
 module.exports = mongoose.model("User", UserSchema);

@@ -2,62 +2,126 @@ const mongoose = require("mongoose");
 const Emploi = require("../models/Emploi");
 const Classe = require("../models/Classe");
 const multer = require("multer");
+const fs = require("fs");
+const crypto = require("crypto");
 const path = require("path");
 
+const uploadDirectory = path.join(__dirname, "..", "uploads");
+const extensionByMimeType = {
+  "image/jpeg": ".jpg",
+  "image/png": ".png",
+  "image/webp": ".webp",
+};
+
+fs.mkdirSync(uploadDirectory, { recursive: true });
+
 const storage = multer.diskStorage({
-  destination: "./uploads/",
-  filename: (req, file, cb) => {
-    cb(null, Date.now() + path.extname(file.originalname));
+  destination: uploadDirectory,
+  filename: (req, file, callback) => {
+    const extension = extensionByMimeType[file.mimetype];
+    callback(null, `${Date.now()}-${crypto.randomBytes(8).toString("hex")}${extension}`);
   },
 });
 
-const upload = multer({ storage: storage });
+const upload = multer({
+  storage,
+  limits: { fileSize: 5 * 1024 * 1024 },
+  fileFilter: (req, file, callback) => {
+    if (!extensionByMimeType[file.mimetype]) {
+      const error = new Error("Seules les images JPEG, PNG et WEBP sont acceptées.");
+      error.statusCode = 400;
+      return callback(error);
+    }
+    callback(null, true);
+  },
+});
+
+const removeUploadedFile = async (filePath) => {
+  if (!filePath) return;
+  try {
+    await fs.promises.unlink(filePath);
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+  }
+};
+
+const removeStoredImage = async (image) => {
+  if (!image) return;
+  await removeUploadedFile(path.join(uploadDirectory, path.basename(image)));
+};
 
 exports.addEmploi = [
   upload.single("image"),
   async (req, res) => {
-    try {
-      const { idClasse, date, id } = req.body;
+    const discardUpload = async () => {
+      if (!req.file) return;
+      try {
+        await removeUploadedFile(req.file.path);
+      } catch (error) {
+        console.error("Erreur lors du nettoyage de l'image téléversée:", error.message);
+      }
+    };
 
-      if (!idClasse || !date) {
-        return res
-          .status(400)
-          .json({ message: "id, idClasse, and date are required" });
+    try {
+      const { idClasse, date } = req.body;
+
+      if (
+        !mongoose.Types.ObjectId.isValid(idClasse) ||
+        !date ||
+        Number.isNaN(new Date(date).getTime()) ||
+        !req.file
+      ) {
+        await discardUpload();
+        return res.status(400).json({
+          success: false,
+          message: "Classe, date valide et image sont requis.",
+        });
       }
 
-      // Verify if idClasse exists in Classe collection - FIXED HERE
       const classe = await Classe.findById(idClasse);
       if (!classe) {
-        return res.status(404).json({ message: "Classe not found" });
+        await discardUpload();
+        return res.status(404).json({ message: "Classe non trouvée." });
       }
 
-      // Check if Classe already has an associated Emploi (enforcing 1..1 relationship)
-      if (classe.idEmploi) {
-        return res
-          .status(400)
-          .json({ message: "Classe already has an associated Emploi" });
+      if (classe.idEmploi || (await Emploi.exists({ idClasse }))) {
+        await discardUpload();
+        return res.status(409).json({
+          message: "Cette classe possède déjà un emploi du temps.",
+        });
       }
-
-      const imagePath = req.file ? req.file.path.replace(/\\/g, "/") : "";
 
       const newEmploi = new Emploi({
-        id,
         idClasse,
-        image: imagePath,
-        date,
+        image: `uploads/${req.file.filename}`,
+        date: new Date(date),
       });
 
       const savedEmploi = await newEmploi.save();
+      try {
+        classe.idEmploi = savedEmploi.id;
+        await classe.save();
+      } catch (error) {
+        await Emploi.findByIdAndDelete(savedEmploi._id);
+        throw error;
+      }
 
-      // Update Classe with the new Emploi's id
-      classe.idEmploi = savedEmploi.id;
-      await classe.save();
-
-      res.status(201).json(savedEmploi);
+      return res.status(201).json({ success: true, emploi: savedEmploi });
     } catch (error) {
-      res
-        .status(500)
-        .json({ message: "Error adding emploi", error: error.message });
+      await discardUpload();
+      const status =
+        error.code === 11000
+          ? 409
+          : error.name === "ValidationError"
+            ? 400
+            : 500;
+      return res.status(status).json({
+        success: false,
+        message:
+          status === 500
+            ? "Erreur lors de l'ajout de l'emploi du temps."
+            : error.message,
+      });
     }
   },
 ];
@@ -66,43 +130,38 @@ exports.deleteEmploi = async (req, res) => {
   try {
     const { id } = req.params;
 
-    if (!id) {
-      return res.status(400).json({ message: "id is required" });
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ message: "ID d'emploi invalide." });
     }
 
-    // Find the Emploi to get its idClasse - FIXED: pass id directly
     const emploi = await Emploi.findById(id);
     if (!emploi) {
-      return res.status(404).json({ message: "Emploi not found" });
+      return res.status(404).json({ message: "Emploi non trouvé." });
     }
 
-    // Verify if idClasse exists in Classe collection - FIXED: pass id directly
     const classe = await Classe.findById(emploi.idClasse);
-    if (!classe) {
-      return res.status(404).json({ message: "Classe not found" });
+    await Emploi.findByIdAndDelete(id);
+    if (classe && classe.idEmploi === emploi.id) {
+      classe.idEmploi = null;
+      await classe.save();
     }
+    await removeStoredImage(emploi.image);
 
-    // Delete the Emploi - FIXED: pass id directly
-    const deletedEmploi = await Emploi.findByIdAndDelete(id);
-    if (!deletedEmploi) {
-      return res.status(404).json({ message: "Emploi not found" });
-    }
-
-    // Update Classe by removing the idEmploi reference
-    classe.idEmploi = null;
-    await classe.save();
-
-    res.status(200).json({ message: "Emploi deleted successfully" });
+    res.status(200).json({ success: true, message: "Emploi supprimé." });
   } catch (error) {
-    res
-      .status(500)
-      .json({ message: "Error deleting emploi", error: error.message });
+    res.status(500).json({
+      success: false,
+      message: "Erreur lors de la suppression de l'emploi.",
+    });
   }
 };
 
 exports.getEmploiById = async (req, res) => {
   try {
     const { id } = req.params;
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ message: "ID d'emploi invalide." });
+    }
 
     const emploi = await Emploi.findById(id);
     if (!emploi) {
@@ -133,8 +192,8 @@ exports.getEmploiByClasseId = async (req, res) => {
   try {
     const { classId } = req.params;
 
-    if (!classId) {
-      return res.status(400).json({ message: "classId is required" });
+    if (!mongoose.Types.ObjectId.isValid(classId)) {
+      return res.status(400).json({ message: "ID de classe invalide." });
     }
 
     const emploi = await Emploi.findOne({ idClasse: classId }).populate(

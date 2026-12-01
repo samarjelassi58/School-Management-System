@@ -5,6 +5,8 @@ const Classe = new mongoose.Schema(
     nom: {
       type: String,
       required: true,
+      trim: true,
+      minlength: 1,
     },
     idEmploi: {
       type: String,

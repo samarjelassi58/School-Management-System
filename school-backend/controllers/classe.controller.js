@@ -1,10 +1,20 @@
+const mongoose = require("mongoose");
 const Classe = require("../models/Classe");
+const Emploi = require("../models/Emploi");
 const Matiere = require("../models/Matiere");
+const Student = require("../models/Student");
+
 exports.createClasse = async (req, res) => {
   try {
     const { nom } = req.body;
+    if (typeof nom !== "string" || !nom.trim()) {
+      return res.status(400).json({
+        success: false,
+        message: "Le nom de la classe est requis.",
+      });
+    }
 
-    const classeExistante = await Classe.findOne({ nom });
+    const classeExistante = await Classe.findOne({ nom: nom.trim() });
     if (classeExistante) {
       return res.status(409).json({
         success: false,
@@ -12,7 +22,7 @@ exports.createClasse = async (req, res) => {
       });
     }
 
-    const nouvelleClasse = new Classe({ nom });
+    const nouvelleClasse = new Classe({ nom: nom.trim() });
     await nouvelleClasse.save();
 
     res.status(201).json({
@@ -21,13 +31,14 @@ exports.createClasse = async (req, res) => {
       classe: nouvelleClasse,
     });
   } catch (error) {
-    res.status(500).json({
+    const status = error.code === 11000 ? 409 : error.name === "ValidationError" ? 400 : 500;
+    res.status(status).json({
       success: false,
-      message: "Erreur lors de la création de la classe",
-      error: error.message,
+      message: status === 500 ? "Erreur lors de la création de la classe." : error.message,
     });
   }
 };
+
 exports.listClasses = async (req, res) => {
   try {
     // Get all classes with populated students (enfants)
@@ -70,9 +81,24 @@ exports.updateClasse = async (req, res) => {
   try {
     const { id } = req.params;
     const { nom } = req.body;
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({
+        success: false,
+        message: "ID de classe invalide.",
+      });
+    }
+    if (typeof nom !== "string" || !nom.trim()) {
+      return res.status(400).json({
+        success: false,
+        message: "Le nom de la classe est requis.",
+      });
+    }
 
     // Vérifie si une autre classe porte déjà ce nom (différent de celle qu'on met à jour)
-    const classeExistante = await Classe.findOne({ nom, _id: { $ne: id } });
+    const classeExistante = await Classe.findOne({
+      nom: nom.trim(),
+      _id: { $ne: id },
+    });
     if (classeExistante) {
       return res.status(409).json({
         success: false,
@@ -82,7 +108,7 @@ exports.updateClasse = async (req, res) => {
 
     const classeUpdated = await Classe.findByIdAndUpdate(
       id,
-      { nom },
+      { nom: nom.trim() },
       { new: true, runValidators: true }
     );
 
@@ -99,10 +125,10 @@ exports.updateClasse = async (req, res) => {
       classe: classeUpdated,
     });
   } catch (error) {
-    res.status(500).json({
+    const status = error.name === "ValidationError" ? 400 : 500;
+    res.status(status).json({
       success: false,
-      message: "Erreur lors de la mise à jour de la classe",
-      error: error.message,
+      message: status === 500 ? "Erreur lors de la mise à jour de la classe." : error.message,
     });
   }
 };
@@ -110,6 +136,26 @@ exports.updateClasse = async (req, res) => {
 exports.deleteClasse = async (req, res) => {
   try {
     const { id } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({
+        success: false,
+        message: "ID de classe invalide.",
+      });
+    }
+
+    const [hasStudents, hasSchedule, hasSubjects] = await Promise.all([
+      Student.exists({ classe: id }),
+      Emploi.exists({ idClasse: id }),
+      Matiere.exists({ classes: id }),
+    ]);
+    if (hasStudents || hasSchedule || hasSubjects) {
+      return res.status(409).json({
+        success: false,
+        message:
+          "La classe est encore utilisée. Réaffectez les élèves et retirez ses matières et son emploi du temps avant de la supprimer.",
+      });
+    }
 
     const classeDeleted = await Classe.findByIdAndDelete(id);
 
@@ -128,7 +174,6 @@ exports.deleteClasse = async (req, res) => {
     res.status(500).json({
       success: false,
       message: "Erreur lors de la suppression de la classe",
-      error: error.message,
     });
   }
 };
@@ -136,6 +181,12 @@ exports.deleteClasse = async (req, res) => {
 exports.getMatieresParClasse = async (req, res) => {
   try {
     const { id } = req.params; // id de la classe
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({
+        success: false,
+        message: "ID de classe invalide.",
+      });
+    }
 
     const matieres = await Matiere.find({ classes: id }).select(
       "nom coefficient"
