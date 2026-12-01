@@ -165,14 +165,14 @@ exports.getEmploiById = async (req, res) => {
 
     const emploi = await Emploi.findById(id);
     if (!emploi) {
-      return res.status(404).json({ message: "Emploi not found" });
+      return res.status(404).json({ message: "Emploi du temps non trouvé." });
     }
 
     res.status(200).json(emploi);
   } catch (error) {
     res
       .status(500)
-      .json({ message: "Error fetching emploi", error: error.message });
+      .json({ message: "Erreur lors de la récupération de l'emploi du temps.", error: error.message });
   }
 };
 
@@ -184,7 +184,7 @@ exports.getAllEmplois = async (req, res) => {
   } catch (error) {
     res
       .status(500)
-      .json({ message: "Error fetching emplois", error: error.message });
+      .json({ message: "Erreur lors de la récupération des emplois du temps.", error: error.message });
   }
 };
 
