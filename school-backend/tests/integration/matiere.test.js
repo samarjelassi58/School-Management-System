@@ -18,7 +18,7 @@ describe("POST /api/matiere/addmatiere", () => {
     });
 
     expect(response.status).toBe(201);
-    expect((await Classe.findById(classe._id)).matieres.map(String)).toEqual([response.body.data._id]);
+    expect((await Classe.findById(classe._id)).matieres.map(String)).toEqual([response.body._id]);
   });
 
   test.each([
@@ -53,8 +53,8 @@ describe("GET /api/matiere/getmatieres", () => {
     const response = await call("get", "/api/matiere/getmatieres", { token });
 
     expect(response.status).toBe(200);
-    expect(response.body.data).toHaveLength(1);
-    expect(response.body.data[0].classes[0].nom).toBe(classe.nom);
+    expect(response.body).toHaveLength(1);
+    expect(response.body[0].classes[0].nom).toBe(classe.nom);
   });
 });
 

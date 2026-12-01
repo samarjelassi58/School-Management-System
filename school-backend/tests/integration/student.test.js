@@ -94,7 +94,7 @@ describe("GET /api/student/:id et /:id/getinfo", () => {
     for (const route of [`/api/student/${student._id}`, `/api/student/${student._id}/getinfo`]) {
       const response = await call("get", route, { token });
       expect(response.status).toBe(200);
-      expect(response.body.data.login).toBe(student.login);
+      expect(response.body.login).toBe(student.login);
     }
   });
 
