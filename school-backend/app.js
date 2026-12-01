@@ -55,7 +55,7 @@ app.use("/api/matiere", matiereRoutes);
 app.use("/api/absence", absenceRoutes);
 app.use("/api/resultat", resultatRoutes);
 
-app.use("/uploads", express.static(path.join(__dirname, "uploads")));
+app.use("/uploads", express.static(process.env.UPLOADS_DIR || path.join(__dirname, "uploads")));
 
 app.get("/api/health", (req, res) => {
   const databaseConnected = mongoose.connection.readyState === 1;

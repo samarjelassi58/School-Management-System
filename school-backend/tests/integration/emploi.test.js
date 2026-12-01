@@ -7,7 +7,7 @@ const Classe = require("../../models/Classe");
 const Emploi = require("../../models/Emploi");
 const { createClasse, createUserWithToken } = require("../factories");
 
-const uploadsDir = path.join(__dirname, "../../uploads");
+const uploadsDir = process.env.UPLOADS_DIR;
 // PNG 1×1 valide
 const PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
