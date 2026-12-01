@@ -1,12 +1,36 @@
-# React + Vite
+# Dashboard web — Mon Lycée
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Interface d'administration React et Vite pour le backend scolaire.
 
-Currently, two official plugins are available:
+## Lancement
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+Depuis `dashboard` :
 
-## Expanding the ESLint configuration
+```bash
+npm ci
+npm run dev
+npm run build
+npm run lint
+```
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+Le backend est attendu sur `http://localhost:5000/api`.
+
+## Direction design et étapes
+
+Les interfaces web et mobile partagent une direction éducative douce et
+lumineuse : fond blanc cassé, menthe et vert d'eau, accents crème et corail,
+cartes arrondies, typographie système et boutons confortables. Les textes et
+actions restent contrastés ; les états de chargement, vide et erreur doivent
+être explicites.
+
+1. **Web — fondations et session** : identité visuelle, connexion, gestion de
+   session et accès réservé aux administrateurs.
+2. **Web — gestion scolaire** : fiabiliser élèves, parents, classes, matières,
+   emplois du temps, absences et résultats avec les API existantes.
+3. **Mobile** : appliquer la même identité aux parcours élève et parent, avec
+   cartes lisibles et navigation basse adaptée au tactile.
+4. **Validation** : vérifier les parcours, les états d'erreur, les petits écrans
+   et l'accessibilité sur chaque plateforme.
+
+Les écrans Messages, Contact et Rendez-vous sont mis de côté tant qu'ils ne
+disposent pas de backend. Le format existant des réponses API est conservé.

@@ -23,14 +23,16 @@ const UserDropdown = () => {
     <div className="relative ml-4">
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center max-w-xs text-sm rounded-full focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+        className="flex max-w-xs items-center rounded-2xl bg-[#f4f9f5] px-3 py-2 text-sm"
+        aria-label="Menu du compte"
+        aria-expanded={isOpen}
       >
         <img
           className="w-8 h-8 rounded-full"
           src={user?.avatar || "/images/user.png"} // fallback image
           alt="User profile"
         />
-        <span className="ml-2 text-sm font-medium text-gray-700 dark:text-gray-300">
+        <span className="ml-2 text-sm font-semibold text-[#233d39]">
           {user?.nom }
         </span>
 
@@ -45,24 +47,18 @@ const UserDropdown = () => {
       </button>
 
       {isOpen && (
-        <div className="absolute right-0 z-50 w-48 py-1 mt-2 origin-top-right bg-white rounded-md shadow-lg dark:bg-gray-800 ring-1 ring-black ring-opacity-5">
+        <div className="surface-card absolute right-0 z-50 mt-2 w-48 overflow-hidden py-1">
           <Link
             to="/profile"
-            className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700"
+            className="block px-4 py-3 text-sm text-[#233d39] hover:bg-[#e2f4eb]"
           >
-            Your Profile
-          </Link>
-          <Link
-            to="/settings"
-            className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700"
-          >
-            Settings
+            Mon profil
           </Link>
           <button
             onClick={handleLogout}
-            className="w-full text-left block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700"
+            className="block w-full px-4 py-3 text-left text-sm text-[#8d3026] hover:bg-[#ffebe5]"
           >
-            Sign out
+            Se déconnecter
           </button>
         </div>
       )}

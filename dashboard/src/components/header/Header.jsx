@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import AppSidebar from "./AppSidebar";
-import NotificationDropdown from "./NotificationDropdown";
 import UserDropdown from "./UserDropdown";
 
 const Header = () => {
@@ -17,12 +16,13 @@ const Header = () => {
 
   return (
     <>
-      <header className="sticky top-0 z-40 flex items-center justify-between w-full h-16 px-4 bg-white border-b border-gray-200 dark:bg-gray-800 dark:border-gray-700">
+      <header className="sticky top-0 z-40 flex h-20 w-full items-center justify-between border-b border-[#e4eee7] bg-white px-4 sm:px-8">
         <div className="flex items-center">
           <button
             onClick={handleSidebarToggle}
-            className="p-2 mr-2 text-gray-500 rounded-md hover:text-gray-600 hover:bg-gray-100 dark:hover:text-gray-400 dark:hover:bg-gray-700"
-            aria-label="Toggle sidebar"
+            className="mr-3 rounded-xl p-2 text-[#216b58] hover:bg-[#e2f4eb]"
+            aria-label="Ouvrir le menu"
+            aria-expanded={isSidebarOpen}
           >
             <svg
               className="w-6 h-6"
@@ -33,13 +33,13 @@ const Header = () => {
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
             </svg>
           </button>
-          <Link to="/" className="text-xl font-bold text-gray-800 dark:text-white">
-            MonLycee
+          <Link to="/" className="flex items-center gap-3 text-lg font-bold text-[#233d39]">
+            <span aria-hidden="true" className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#e2f4eb] text-[#216b58]">M</span>
+            Mon Lycée
           </Link>
         </div>
 
         <div className="flex items-center space-x-4">
-          <NotificationDropdown />
           <UserDropdown />
         </div>
       </header>
@@ -47,10 +47,6 @@ const Header = () => {
       {/* Sidebar */}
       <AppSidebar isOpen={isSidebarOpen} onClose={handleSidebarClose} />
 
-      {/* Main Content */}
-      <main className={`transition-all duration-300 ${isSidebarOpen ? "ml-64" : "ml-0"}`}>
-        {/* Your main content goes here */}
-      </main>
     </>
   );
 };
