@@ -11,7 +11,7 @@ export default function TableClasseElevesAbsences() {
 
   useEffect(() => {
     if (storedToken) {
-      dispatch(getClassesAPI(storedToken));
+      dispatch(getClassesAPI(storedToken)).catch((error) => console.error("Chargement des classes :", error.message));
     }
   }, [dispatch, storedToken]);
 

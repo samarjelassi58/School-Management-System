@@ -19,7 +19,7 @@ const ModalAjoutEleve = ({ show, onClose, onSuccess }) => {
 
   useEffect(() => {
     if (show && storedToken) {
-      dispatch(getClassesAPI(storedToken));
+      dispatch(getClassesAPI(storedToken)).catch((error) => console.error("Chargement des classes :", error.message));
     }
   }, [show, dispatch, storedToken]);
 
