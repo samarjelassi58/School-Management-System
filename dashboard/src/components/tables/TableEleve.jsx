@@ -10,7 +10,6 @@ function TableEleve({
   currentPage,
   entriesPerPage,
   setCurrentPage,  
-  handleAddSuccess,
 }) {
   const dispatch = useDispatch();
   const { students = [] } = useSelector((state) => state.student);
@@ -64,7 +63,7 @@ const filteredStudents = students.filter((student) => {
 
   return (
     <>
-    <div className="border rounded-lg overflow-hidden">
+    <div className="surface-card overflow-x-auto">
       <table className="w-full">
         <thead>
           <tr className="bg-gray-100 text-left">

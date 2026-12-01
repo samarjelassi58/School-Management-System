@@ -8,7 +8,7 @@ import ModalChildren from "../components/modals/ModalChildren";
 
 function Parents({ token }) {
   const dispatch = useDispatch();
-  const { students } = useSelector((state) => state.student);
+  const { students, loading: studentsLoading, error: studentsError } = useSelector((state) => state.student);
   const [showModal, setShowModal] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [entriesPerPage, setEntriesPerPage] = useState(5);
@@ -31,7 +31,7 @@ function Parents({ token }) {
   };
 
   return (
-    <div className="min-h-screen bg-white">
+    <div className="min-h-screen bg-[#f8faf6]">
       <Header />
 
       <div className="max-w-6xl mx-auto p-4">
@@ -39,11 +39,15 @@ function Parents({ token }) {
           <h2 className="text-xl font-medium">Liste des Parents</h2>
           <button
             onClick={() => setShowModal(true)}
-            className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700"
+            className="button-primary px-4 py-2"
+            disabled={studentsLoading || Boolean(studentsError)}
           >
             + Ajouter un Parent
           </button>
         </div>
+
+        {studentsLoading && <p className="state-neutral mb-4 p-3" role="status">Chargement des élèves...</p>}
+        {studentsError && <p className="state-error mb-4 p-3" role="alert">Impossible de charger les élèves : {studentsError}</p>}
 
         <div className="mb-4 flex justify-between items-center">
           <div className="text-sm text-gray-600">
@@ -66,7 +70,7 @@ function Parents({ token }) {
             type="text"
             placeholder="Rechercher..."
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1); }}
             className="p-2 border rounded"
           />
         </div>

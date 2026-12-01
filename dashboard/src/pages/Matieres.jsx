@@ -21,7 +21,7 @@ export default function Matieres() {
   const { matieres = [], loading = false, error = null } = useSelector(
     (state) => state.matiere || {}
   );
-  const { classes = [] } = useSelector((state) => state.classe || {});
+  const { classes = [], loading: loadingClasses, error: classesError } = useSelector((state) => state.classe || {});
 
   useEffect(() => {
     dispatch(getMatieresAPI());
@@ -84,6 +84,7 @@ export default function Matieres() {
               <input
                 type="text"
                 placeholder="Nom de la matière"
+                required
                 className="border p-2 flex-1 rounded"
                 value={nom}
                 onChange={(e) => setNom(e.target.value)}
@@ -91,6 +92,9 @@ export default function Matieres() {
               <input
                 type="number"
                 placeholder="Coefficient"
+                min="0.01"
+                step="any"
+                required
                 className="border p-2 w-32 rounded"
                 value={coefficient}
                 onChange={(e) => setCoefficient(e.target.value)}
@@ -99,6 +103,8 @@ export default function Matieres() {
               {/* Affichage des cases à cocher pour la sélection des classes */}
               <div className="flex flex-col gap-1">
                 <p className="text-sm font-medium text-gray-700">Classes :</p>
+                {loadingClasses && <p role="status">Chargement des classes...</p>}
+                {classesError && <p className="state-error p-2" role="alert">{classesError}</p>}
                 <div className="flex flex-wrap gap-2">
                   {classes.map((classe) => (
                     <label
@@ -121,7 +127,7 @@ export default function Matieres() {
               <button
                 type="submit"
                 className="button-primary px-4 py-2"
-                disabled={loading}
+                disabled={loading || loadingClasses || Boolean(classesError)}
               >
                 Ajouter
               </button>

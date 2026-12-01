@@ -17,7 +17,7 @@ function TableParent({
   const dispatch = useDispatch();
 
   const { parents, loading, error } = useSelector((state) => state.parent);
-const { students } = useSelector((state) => state.student);
+const { students, loading: studentsLoading, error: studentsError } = useSelector((state) => state.student);
 const enfantsDisponibles = students?.filter((student) => !student.parent) || [];
 
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -61,7 +61,7 @@ const enfantsDisponibles = students?.filter((student) => !student.parent) || [];
         dispatch(getParentsAPI(token));
         dispatch(getStudentsAPI(token));
       } catch (err) {
-        alert("Erreur lors de la suppression.");
+        alert("Erreur lors de la suppression : " + (err.response?.data?.message || err.message));
       }
     }
   };
@@ -82,7 +82,7 @@ const enfantsDisponibles = students?.filter((student) => !student.parent) || [];
 
   return (
     <>
-      <div className="border rounded-lg overflow-hidden">
+      <div className="surface-card overflow-x-auto">
         <table className="w-full">
           <thead>
             <tr className="bg-gray-100 text-left">
@@ -154,6 +154,7 @@ const enfantsDisponibles = students?.filter((student) => !student.parent) || [];
                   <td className="p-3">
                     <button
                       onClick={() => openAddStudentModal(item)}
+                      disabled={studentsLoading || Boolean(studentsError)}
                       className="text-green-600 hover:text-green-800 text-sm underline"
                       title="Ajouter un élève"
                     >

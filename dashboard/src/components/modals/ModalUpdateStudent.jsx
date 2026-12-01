@@ -82,7 +82,7 @@ const ModalUpdateStudent = ({ isOpen, onClose, studentData }) => {
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex justify-center items-center z-50">
-      <div className="bg-white p-6 rounded-lg w-full max-w-md shadow-md">
+      <div className="surface-card p-6 w-full max-w-md">
         <h2 className="text-xl font-semibold mb-4">Modifier l'Élève</h2>
 
         {error && <p className="text-red-500 mb-2">{error}</p>}
@@ -164,7 +164,7 @@ const ModalUpdateStudent = ({ isOpen, onClose, studentData }) => {
             </button>
             <button
               type="submit"
-              className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600"
+              className="button-primary px-4 py-2"
               disabled={loading}
             >
               {loading ? "En cours..." : "Mettre à jour"}

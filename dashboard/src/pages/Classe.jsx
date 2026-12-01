@@ -1,28 +1,17 @@
-import React, { useState, useEffect } from "react";
-import { useDispatch, useSelector } from "react-redux";
-import { getClassesAPI } from "../redux/actions/classe.actions";
+import React, { useState } from "react";
 import ModalAjoutClasse from "../components/modals/ModalAjoutClasse";
 import TableClasse from "../components/tables/TableClasse";
 import Header from "../components/header/Header";
 
 export default function Classe() {
-  const dispatch = useDispatch();
-  const { classes = [], loading, error } = useSelector((state) => state.classe);
   const [showModal, setShowModal] = useState(false);
-  const storedToken = localStorage.getItem("token");
-
-  useEffect(() => {
-    if (storedToken) {
-      dispatch(getClassesAPI(storedToken)).catch((error) => console.error("Chargement des classes :", error.message));
-    }
-  }, [dispatch, storedToken]);
 
   const handleAddSuccess = () => {
     // La liste des classes est déjà rafraîchie dans ModalAjoutClasse via onSuccess
   };
 
   return (
-    <div className="min-h-screen bg-white">
+    <div className="min-h-screen bg-[#f8faf6]">
       <Header />
       
       <main className="max-w-6xl mx-auto p-4">
@@ -30,13 +19,13 @@ export default function Classe() {
           <h1 className="text-xl font-medium">Liste des Classes</h1>
           <button
             onClick={() => setShowModal(true)}
-            className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700"
+            className="button-primary px-4 py-2"
           >
             + Ajouter une classe
           </button>
         </div>
 
-        <TableClasse classes={classes} loading={loading} error={error} />
+        <TableClasse />
 
         <ModalAjoutClasse
           show={showModal}
