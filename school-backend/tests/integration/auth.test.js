@@ -1,5 +1,8 @@
 const { call } = require("../helpers/http");
+const User = require("../../models/User");
 const { DEFAULT_PASSWORD, createAdmin, createUserWithToken } = require("../factories");
+
+afterEach(() => jest.restoreAllMocks());
 
 describe("POST /api/auth/login", () => {
   test("cas nominal : renvoie un jeton et l'utilisateur", async () => {
@@ -46,6 +49,39 @@ describe("POST /api/auth/login", () => {
 
     expect(response.status).toBe(401);
     expect(response.body.message).toBe("Identifiants invalides.");
+  });
+
+  test("500 : secret absent, sans tenter l'authentification", async () => {
+    const secret = process.env.JWT_SECRET;
+    const findOne = jest.spyOn(User, "findOne");
+    jest.spyOn(console, "error").mockImplementation(() => {});
+    delete process.env.JWT_SECRET;
+    try {
+      const response = await call("post", "/api/auth/login", {
+        body: { login: "admin.test", motDePasse: "Secret123!" },
+      });
+
+      expect(response.status).toBe(500);
+      expect(response.body.message).toBe("Le service d'authentification n'est pas configuré.");
+      expect(findOne).not.toHaveBeenCalled();
+    } finally {
+      process.env.JWT_SECRET = secret;
+    }
+  });
+
+  test("500 : erreur de base masquée au client", async () => {
+    jest.spyOn(User, "findOne").mockImplementationOnce(() => {
+      throw new Error("base indisponible");
+    });
+    const log = jest.spyOn(console, "error").mockImplementation(() => {});
+
+    const response = await call("post", "/api/auth/login", {
+      body: { login: "admin.test", motDePasse: "Secret123!" },
+    });
+
+    expect(response.status).toBe(500);
+    expect(response.body.message).toBe("Une erreur serveur est survenue pendant la connexion.");
+    expect(log).toHaveBeenCalledWith("Erreur de connexion:", "base indisponible");
   });
 });
 
