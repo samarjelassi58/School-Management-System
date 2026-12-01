@@ -1,4 +1,4 @@
-// Environnement de test : aucune lecture du fichier .env du projet.
+// Environnement de test : ne charge pas le fichier .env du projet.
 jest.mock("dotenv", () => ({ config: jest.fn() }));
 process.env.NODE_ENV = "test";
 process.env.JWT_SECRET = "secret-de-test-uniquement-jwt";
