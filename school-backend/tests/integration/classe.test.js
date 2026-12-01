@@ -7,6 +7,7 @@ let token;
 beforeEach(async () => {
   ({ token } = await createUserWithToken("admin"));
 });
+afterEach(() => jest.restoreAllMocks());
 
 describe("POST /api/classe/add", () => {
   test("cas nominal", async () => {
@@ -27,6 +28,16 @@ describe("POST /api/classe/add", () => {
     const classe = await createClasse();
 
     expect((await call("post", "/api/classe/add", { token, body: { nom: classe.nom } })).status).toBe(409);
+  });
+
+  test("500 : échec d'enregistrement sans divulguer l'erreur de base", async () => {
+    jest.spyOn(Classe.prototype, "save").mockRejectedValueOnce(new Error("base indisponible"));
+
+    const response = await call("post", "/api/classe/add", { token, body: { nom: "Classe test" } });
+
+    expect(response.status).toBe(500);
+    expect(response.body.message).toBe("Erreur lors de la création de la classe.");
+    expect(await Classe.exists({ nom: "Classe test" })).toBeNull();
   });
 });
 

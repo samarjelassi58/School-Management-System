@@ -7,6 +7,7 @@ let token;
 beforeEach(async () => {
   ({ token } = await createUserWithToken("admin"));
 });
+afterEach(() => jest.restoreAllMocks());
 
 describe("POST /api/admin/register/admin", () => {
   const body = { login: "nouvel.admin", nom: "Admin", prenom: "Nouveau", motDePasse: "Admin123!" };
@@ -86,5 +87,20 @@ describe("POST /api/admin/add (associer un élève à un parent)", () => {
     });
 
     expect(response.status).toBe(409);
+  });
+
+  test("500 : échec de lecture de l'élève sans modifier le parent", async () => {
+    const parent = await createParent();
+    const student = await createStudent();
+    jest.spyOn(Student, "findById").mockRejectedValueOnce(new Error("base indisponible"));
+
+    const response = await call("post", "/api/admin/add", {
+      token,
+      body: { parentId: parent._id, studentId: student._id },
+    });
+
+    expect(response.status).toBe(500);
+    expect(response.body.message).toBe("Erreur lors de l'association de l'élève.");
+    expect((await Parent.findById(parent._id)).enfants).toHaveLength(0);
   });
 });
