@@ -24,7 +24,7 @@ exports.GetInfo = async (req, res) => {
       });
     }
 
-    res.json(JSON.parse(JSON.stringify(eleve)));
+    res.status(200).json({ success: true, data: JSON.parse(JSON.stringify(eleve)) });
   } catch (error) {
     console.error("Erreur lors de la récupération de l'élève:", error.message);
     res.status(500).json({ message: "Erreur serveur." });
