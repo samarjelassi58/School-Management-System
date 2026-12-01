@@ -48,7 +48,7 @@ describe("scénario : cycle CRUD complet (admin)", () => {
       .post("/api/matiere/addmatiere").set(auth(token))
       .send({ nom: "Maths Test", coefficient: 3, classes: [classeId] });
     expect(matiere.status).toBe(201);
-    const matiereId = matiere.body.data._id;
+    const matiereId = matiere.body._id;
 
     const body = { studentId, subjectId: matiereId };
     const resultat = await request(app)

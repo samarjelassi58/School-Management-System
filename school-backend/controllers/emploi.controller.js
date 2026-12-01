@@ -106,7 +106,7 @@ exports.addEmploi = [
         throw error;
       }
 
-      return res.status(201).json({ success: true, data: savedEmploi });
+      return res.status(201).json({ success: true, emploi: savedEmploi });
     } catch (error) {
       await discardUpload();
       const status =
@@ -168,7 +168,7 @@ exports.getEmploiById = async (req, res) => {
       return res.status(404).json({ message: "Emploi du temps non trouvé." });
     }
 
-    res.status(200).json({ success: true, data: emploi });
+    res.status(200).json(emploi);
   } catch (error) {
     res
       .status(500)
@@ -180,7 +180,7 @@ exports.getAllEmplois = async (req, res) => {
   try {
     const emplois = await Emploi.find().populate("idClasse");
 
-    res.status(200).json({ success: true, data: emplois, count: emplois.length });
+    res.status(200).json(emplois);
   } catch (error) {
     res
       .status(500)
@@ -206,10 +206,10 @@ exports.getEmploiByClasseId = async (req, res) => {
         .json({ message: "Aucun emploi trouvé pour cette classe" });
     }
 
-    res.status(200).json({ success: true, data: emploi });
+    res.status(200).json(emploi);
   } catch (error) {
     res.status(500).json({
-      message: "Erreur lors de la récupération de l'emploi du temps.",
+      message: "Erreur lors de la récupération de l'emploi",
       error: error.message,
     });
   }

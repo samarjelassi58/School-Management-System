@@ -45,7 +45,7 @@ describe("POST /api/emploi/addEmploi", () => {
     const response = await upload(admin.token, { classeId: classe._id });
 
     expect(response.status).toBe(201);
-    const { image, _id } = response.body.data;
+    const { image, _id } = response.body.emploi;
     expect(image).toMatch(/^uploads\/.+\.png$/);
     expect(fs.existsSync(path.join(uploadsDir, path.basename(image)))).toBe(true);
     expect((await Classe.findById(classe._id)).idEmploi).toBe(_id);
@@ -99,15 +99,15 @@ describe("lecture des emplois du temps", () => {
   test("les trois routes GET renvoient l'emploi", async () => {
     const classe = await createClasse();
     const creation = await upload(admin.token, { classeId: classe._id });
-    const { _id } = creation.body.data;
+    const { _id } = creation.body.emploi;
 
     const tous = await call("get", "/api/emploi/getEmplois", { token: admin.token });
     const parId = await call("get", `/api/emploi/getEmploi/${_id}`, { token: admin.token });
     const parClasse = await call("get", `/api/emploi/classe/${classe._id}`, { token: admin.token });
 
-    expect(tous.body.data).toHaveLength(1);
-    expect(parId.body.data._id).toBe(_id);
-    expect(parClasse.body.data._id).toBe(_id);
+    expect(tous.body).toHaveLength(1);
+    expect(parId.body._id).toBe(_id);
+    expect(parClasse.body._id).toBe(_id);
   });
 
   test("400 et 404", async () => {
@@ -121,7 +121,7 @@ describe("lecture des emplois du temps", () => {
 describe("DELETE /api/emploi/deleteEmploi/:id", () => {
   test("cas nominal : supprime l'emploi, le fichier et la référence de la classe", async () => {
     const classe = await createClasse();
-    const { data: emploi } = (await upload(admin.token, { classeId: classe._id })).body;
+    const { emploi } = (await upload(admin.token, { classeId: classe._id })).body;
 
     const response = await call("delete", `/api/emploi/deleteEmploi/${emploi._id}`, { token: admin.token });
 
