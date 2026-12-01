@@ -1,0 +1,51 @@
+name: Tests du backend
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: school-backend
+    env:
+      MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/mongodb-binaries
+      MONGOMS_DISABLE_POSTINSTALL: "1"
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+
+      - name: Installer Node.js LTS et activer le cache npm
+        uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: npm
+          cache-dependency-path: school-backend/package-lock.json
+
+      - name: Mettre en cache le binaire MongoDB des tests
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/mongodb-binaries
+          key: mongodb-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('school-backend/tests/helpers/db.js') }}
+
+      - name: Installer les dépendances
+        run: npm ci
+
+      - name: Exécuter le lint si disponible
+        run: npm run lint --if-present
+
+      - name: Exécuter les tests et contrôler la couverture
+        run: npm run test:coverage
+
+      - name: Publier le rapport de couverture
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: couverture-backend
+          path: school-backend/coverage/
+          if-no-files-found: warn
