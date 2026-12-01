@@ -2,10 +2,26 @@ const express = require("express");
 const router = express.Router();
 const absenceController = require("../controllers/absence.controller");
 const auth = require("../middlewares/auth");
+const checkRole = require("../middlewares/role");
 
-router.post("/addabsence", auth, absenceController.ajouterAbsence);
-router.get("/getabsences", auth, absenceController.listerAbsences);
-router.delete("/deleteabsence/:id", auth, absenceController.supprimerAbsence);
+router.post(
+  "/addabsence",
+  auth,
+  checkRole(["admin"]),
+  absenceController.ajouterAbsence
+);
+router.get(
+  "/getabsences",
+  auth,
+  checkRole(["admin"]),
+  absenceController.listerAbsences
+);
+router.delete(
+  "/deleteabsence/:id",
+  auth,
+  checkRole(["admin"]),
+  absenceController.supprimerAbsence
+);
 router.get(
   "/:ideleve/:idmatiere",
   auth,

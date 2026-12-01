@@ -1,7 +1,8 @@
 const Parent = require("../models/Parent");
 const mongoose = require("mongoose");
-const bcrypt = require("bcryptjs");
+const User = require("../models/User");
 const Student = require("../models/Student"); // Chemin relatif du modèle Student
+const { canAccessParent } = require("../utils/access");
 
 exports.getParentWithChildren = async (req, res) => {
   try {
@@ -10,6 +11,13 @@ exports.getParentWithChildren = async (req, res) => {
     // Vérifier si l'ID est valide
     if (!mongoose.Types.ObjectId.isValid(parentId)) {
       return res.status(400).json({ message: "ID du parent invalide." });
+    }
+
+    if (!canAccessParent(req.user, parentId)) {
+      return res.status(403).json({
+        success: false,
+        message: "Accès refusé aux informations de ce parent.",
+      });
     }
 
     // Trouver le parent avec ses enfants
@@ -46,7 +54,16 @@ exports.supprimerParent = async (req, res) => {
       return res.status(400).json({ message: "ID du parent invalide." });
     }
 
-    await Parent.findByIdAndDelete(id);
+    const parent = await Parent.findById(id);
+    if (!parent) {
+      return res.status(404).json({ message: "Parent non trouvé." });
+    }
+
+    await Student.updateMany(
+      { parent: parent._id },
+      { $unset: { parent: 1 } }
+    );
+    await Parent.findByIdAndDelete(parent._id);
     res
       .status(200)
       .json({ success: true, message: "Parent supprimé avec succès." });
@@ -63,12 +80,17 @@ exports.ajouterParent = async (req, res) => {
 
     // Vérification des champs requis
     if (
-      !nom ||
-      !prenom ||
-      !login ||
-      !motDePasse ||
-      !studentIds ||
-      studentIds.length === 0
+      typeof nom !== "string" ||
+      !nom.trim() ||
+      typeof prenom !== "string" ||
+      !prenom.trim() ||
+      typeof login !== "string" ||
+      login.trim().length < 6 ||
+      typeof motDePasse !== "string" ||
+      motDePasse.length < 6 ||
+      !Array.isArray(studentIds) ||
+      studentIds.length === 0 ||
+      studentIds.some((studentId) => !mongoose.Types.ObjectId.isValid(studentId))
     ) {
       return res.status(400).json({
         success: false,
@@ -78,8 +100,8 @@ exports.ajouterParent = async (req, res) => {
     }
 
     // Vérifier si le login est déjà utilisé
-    const parentExistant = await Parent.findOne({ login });
-    if (parentExistant) {
+    const userExistant = await User.findOne({ login: login.trim() });
+    if (userExistant) {
       return res.status(409).json({
         success: false,
         message: "Ce login est déjà utilisé.",
@@ -87,9 +109,12 @@ exports.ajouterParent = async (req, res) => {
     }
 
     // Vérifier si les élèves existent et s'ils n'ont pas déjà un parent
-    const students = await Student.find({ _id: { $in: studentIds } });
+    const uniqueStudentIds = [
+      ...new Set(studentIds.map((studentId) => studentId.toString())),
+    ];
+    const students = await Student.find({ _id: { $in: uniqueStudentIds } });
 
-    if (students.length !== studentIds.length) {
+    if (students.length !== uniqueStudentIds.length) {
       return res.status(400).json({
         success: false,
         message: "Un ou plusieurs IDs d'élève sont invalides.",
@@ -106,25 +131,21 @@ exports.ajouterParent = async (req, res) => {
       });
     }
 
-    // Hashage du mot de passe
-    const salt = await bcrypt.genSalt(10);
-    const motDePasseHash = await bcrypt.hash(motDePasse, salt);
-
     // Création du parent
     const nouveauParent = new Parent({
-      nom,
-      prenom,
-      login,
-      motDePasse: motDePasseHash,
+      nom: nom.trim(),
+      prenom: prenom.trim(),
+      login: login.trim(),
+      motDePasse,
       role: "parent",
-      enfants: studentIds,
+      enfants: uniqueStudentIds,
     });
 
     await nouveauParent.save();
 
     // Mise à jour des élèves
     await Student.updateMany(
-      { _id: { $in: studentIds } },
+      { _id: { $in: uniqueStudentIds } },
       { $set: { parent: nouveauParent._id } }
     );
 
@@ -141,10 +162,18 @@ exports.ajouterParent = async (req, res) => {
       },
     });
   } catch (error) {
-    res.status(500).json({
+    const status =
+      error.code === 11000
+        ? 409
+        : error.name === "ValidationError"
+          ? 400
+          : 500;
+    res.status(status).json({
       success: false,
-      message: "Erreur lors de la création du parent.",
-      error: error.message,
+      message:
+        status === 500
+          ? "Erreur lors de la création du parent."
+          : error.message,
     });
   }
 };
@@ -183,9 +212,6 @@ exports.updateParent = async (req, res) => {
       login,
       motDePasse,
       studentIds, // liste mise à jour des enfants
-      email,
-      telephone,
-      dateNaissance,
     } = req.body;
 
     // Vérification ID valide
@@ -200,32 +226,111 @@ exports.updateParent = async (req, res) => {
     }
 
     // Vérifier si le login est unique (si modifié)
-    if (login && login !== parent.login) {
-      const existingLogin = await Parent.findOne({ login });
+    if (
+      login !== undefined &&
+      (typeof login !== "string" || login.trim().length < 6)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Le login doit contenir au moins 6 caractères.",
+      });
+    }
+    if (login !== undefined && login.trim() !== parent.login) {
+      const existingLogin = await User.findOne({
+        login: login.trim(),
+        _id: { $ne: parent._id },
+      });
       if (existingLogin) {
         return res
           .status(409)
           .json({ message: "Ce login est déjà utilisé par un autre parent." });
       }
     }
+    if (nom !== undefined && (typeof nom !== "string" || nom.trim().length < 2)) {
+      return res.status(400).json({
+        success: false,
+        message: "Le nom doit contenir au moins 2 caractères.",
+      });
+    }
+    if (prenom !== undefined && (typeof prenom !== "string" || !prenom.trim())) {
+      return res.status(400).json({
+        success: false,
+        message: "Le prénom est invalide.",
+      });
+    }
+    if (
+      motDePasse !== undefined &&
+      (typeof motDePasse !== "string" || motDePasse.length < 6)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Le mot de passe doit contenir au moins 6 caractères.",
+      });
+    }
+
+    let updatedStudents;
+    if (studentIds !== undefined) {
+      if (
+        !Array.isArray(studentIds) ||
+        studentIds.some(
+          (studentId) => !mongoose.Types.ObjectId.isValid(studentId)
+        )
+      ) {
+        return res.status(400).json({
+          success: false,
+          message: "La liste des identifiants d'élèves est invalide.",
+        });
+      }
+
+      const uniqueStudentIds = [
+        ...new Set(studentIds.map((studentId) => studentId.toString())),
+      ];
+      updatedStudents = await Student.find({
+        _id: { $in: uniqueStudentIds },
+      });
+      if (updatedStudents.length !== uniqueStudentIds.length) {
+        return res.status(400).json({
+          success: false,
+          message: "Un ou plusieurs élèves sont introuvables.",
+        });
+      }
+      if (
+        updatedStudents.some(
+          (student) =>
+            student.parent && student.parent.toString() !== parent._id.toString()
+        )
+      ) {
+        return res.status(409).json({
+          success: false,
+          message: "Un élève est déjà associé à un autre parent.",
+        });
+      }
+      parent.enfants = uniqueStudentIds;
+    }
 
     // Mise à jour des champs
-    if (nom) parent.nom = nom;
-    if (prenom) parent.prenom = prenom;
-    if (login) parent.login = login;
-    if (email) parent.email = email;
-    if (telephone) parent.telephone = telephone;
-    if (dateNaissance) parent.dateNaissance = dateNaissance;
-    if (studentIds) parent.enfants = studentIds;
-
-    // Hashage du nouveau mot de passe si fourni
-    if (motDePasse) {
-      const salt = await bcrypt.genSalt(10);
-      parent.motDePasse = await bcrypt.hash(motDePasse, salt);
+    if (nom !== undefined) parent.nom = nom.trim();
+    if (prenom !== undefined) parent.prenom = prenom.trim();
+    if (login !== undefined) parent.login = login.trim();
+    if (motDePasse !== undefined) {
+      parent.motDePasse = motDePasse;
     }
 
     // Sauvegarde
     await parent.save();
+    if (updatedStudents) {
+      const updatedIds = updatedStudents.map((student) => student._id);
+      await Promise.all([
+        Student.updateMany(
+          { parent: parent._id, _id: { $nin: updatedIds } },
+          { $unset: { parent: 1 } }
+        ),
+        Student.updateMany(
+          { _id: { $in: updatedIds } },
+          { $set: { parent: parent._id } }
+        ),
+      ]);
+    }
 
     res.status(200).json({
       success: true,
@@ -234,9 +339,18 @@ exports.updateParent = async (req, res) => {
     });
   } catch (error) {
     console.error("Erreur mise à jour parent :", error.message);
-    res.status(500).json({
+    const status =
+      error.code === 11000
+        ? 409
+        : error.name === "ValidationError"
+          ? 400
+          : 500;
+    res.status(status).json({
       success: false,
-      message: "Erreur lors de la mise à jour du parent.",
+      message:
+        status === 500
+          ? "Erreur lors de la mise à jour du parent."
+          : error.message,
     });
   }
 };
@@ -244,26 +358,54 @@ exports.deleteParentChildren = async (req, res) => {
   const { parentId, studentId } = req.params;
 
   try {
-    console.log("Suppression de l'enfant du parent...");
-    const parentUpdate = await Parent.findByIdAndUpdate(parentId, {
-      $pull: { enfants: studentId },
+    if (
+      !mongoose.Types.ObjectId.isValid(parentId) ||
+      !mongoose.Types.ObjectId.isValid(studentId)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Identifiant parent ou élève invalide.",
+      });
+    }
+
+    const [parent, student] = await Promise.all([
+      Parent.findById(parentId),
+      Student.findById(studentId),
+    ]);
+    if (!parent || !student) {
+      return res.status(404).json({
+        success: false,
+        message: "Parent ou élève introuvable.",
+      });
+    }
+    if (
+      !student.parent ||
+      student.parent.toString() !== parent._id.toString()
+    ) {
+      return res.status(409).json({
+        success: false,
+        message: "Cet élève n'est pas associé à ce parent.",
+      });
+    }
+
+    await Promise.all([
+      Parent.findByIdAndUpdate(parentId, {
+        $pull: { enfants: student._id },
+      }),
+      Student.findByIdAndUpdate(studentId, {
+        $unset: { parent: 1 },
+      }),
+    ]);
+
+    res.status(200).json({
+      success: true,
+      message: "Association parent-élève supprimée.",
     });
-
-    console.log("Résultat parent update:", parentUpdate);
-
-    console.log("Suppression du parent de l'enfant...");
-    const childUpdate = await Student.findByIdAndUpdate(studentId, {
-      $set: { parent: null },
-    });
-
-    console.log("Résultat child update:", childUpdate);
-
-    res.status(200).json({ message: "Association parent-élève supprimée." });
   } catch (error) {
     console.error("Erreur dans deleteParentChildren:", error);
     res.status(500).json({
+      success: false,
       message: "Erreur lors de la suppression de l'association.",
-      error,
     });
   }
 };
@@ -272,45 +414,60 @@ exports.addParentChildren = async (req, res) => {
   const { parentId } = req.params;
   const { studentIds } = req.body; // attend un tableau
 
-  if (!Array.isArray(studentIds) || studentIds.length === 0) {
+  if (
+    !mongoose.Types.ObjectId.isValid(parentId) ||
+    !Array.isArray(studentIds) ||
+    studentIds.length === 0 ||
+    studentIds.some((studentId) => !mongoose.Types.ObjectId.isValid(studentId))
+  ) {
     return res
       .status(400)
-      .json({ message: "Aucun identifiant d'élève fourni." });
+      .json({ message: "Identifiant parent ou liste d'élèves invalide." });
   }
 
   try {
-    const updatedStudents = [];
-
-    for (const studentId of studentIds) {
-      const student = await Student.findById(studentId);
-
-      if (!student) {
-        continue; // Ignore les élèves non trouvés
-      }
-
-      if (student.parent && student.parent.toString() !== parentId) {
-        continue; // Ignore les élèves déjà associés à un autre parent
-      }
-
-      // Ajouter au parent sans doublon
-      await Parent.findByIdAndUpdate(parentId, {
-        $addToSet: { enfants: studentId },
-      });
-
-      // Mettre à jour le parent de l'élève
-      const updatedStudent = await Student.findByIdAndUpdate(
-        studentId,
-        { $set: { parent: parentId } },
-        { new: true }
-      );
-
-      updatedStudents.push(updatedStudent);
+    const parent = await Parent.findById(parentId);
+    if (!parent) {
+      return res.status(404).json({ message: "Parent non trouvé." });
     }
 
+    const uniqueStudentIds = [
+      ...new Set(studentIds.map((studentId) => studentId.toString())),
+    ];
+    const students = await Student.find({
+      _id: { $in: uniqueStudentIds },
+    });
+    if (students.length !== uniqueStudentIds.length) {
+      return res.status(400).json({
+        message: "Un ou plusieurs élèves sont introuvables.",
+      });
+    }
+    if (
+      students.some(
+        (student) =>
+          student.parent && student.parent.toString() !== parent._id.toString()
+      )
+    ) {
+      return res.status(409).json({
+        message: "Un élève est déjà associé à un autre parent.",
+      });
+    }
+
+    await Promise.all([
+      Parent.findByIdAndUpdate(parentId, {
+        $addToSet: { enfants: { $each: uniqueStudentIds } },
+      }),
+      Student.updateMany(
+        { _id: { $in: uniqueStudentIds } },
+        { $set: { parent: parent._id } }
+      ),
+    ]);
+
     res.status(200).json({
+      success: true,
       message: "Association(s) parent-élève ajoutée(s).",
-      ajoutés: updatedStudents.length,
-      élèves: updatedStudents,
+      ajoutés: students.length,
+      élèves: students,
     });
   } catch (error) {
     console.error("Erreur lors de l'ajout des associations:", error);

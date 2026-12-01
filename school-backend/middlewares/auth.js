@@ -21,10 +21,14 @@ module.exports = async (req, res, next) => {
       });
     }
 
-    const decoded = jwt.verify(token, process.env.JWT_SECRET || "secretkey");
+    if (!process.env.JWT_SECRET) {
+      throw new Error("JWT_SECRET is not configured");
+    }
 
-    if (!decoded.id || !decoded.role) {
-      throw new Error("Invalid token payload");
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+
+    if (!decoded.id || !decoded.role || !decoded.exp) {
+      throw new jwt.JsonWebTokenError("Invalid token payload");
     }
 
     const user = await User.findById(decoded.id);
@@ -37,14 +41,22 @@ module.exports = async (req, res, next) => {
     req.user = { id: user._id, role: user.role };
     next();
   } catch (err) {
-    console.error("Authentication error:", err.message);
-    const message =
-      err.name === "TokenExpiredError"
-        ? "Session expired"
-        : err.name === "JsonWebTokenError"
-        ? "Invalid token"
-        : "Authentication failed";
+    const isInvalidToken = [
+      "TokenExpiredError",
+      "JsonWebTokenError",
+      "NotBeforeError",
+    ].includes(err.name);
+    if (!isInvalidToken) {
+      console.error("Authentication middleware error:", err.message);
+    }
 
-    res.status(401).json({ success: false, message });
+    res.status(isInvalidToken ? 401 : 500).json({
+      success: false,
+      message: isInvalidToken
+        ? err.name === "TokenExpiredError"
+          ? "Session expirée."
+          : "Jeton invalide."
+        : "Le service d'authentification est indisponible.",
+    });
   }
 };

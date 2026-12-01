@@ -34,4 +34,6 @@ router.post(
   studentController.createStudent
 );
 
+router.get("/:id", auth, studentController.GetInfo);
+
 module.exports = router;

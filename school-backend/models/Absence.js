@@ -13,8 +13,9 @@ const AbsenceSchema = new mongoose.Schema(
       required: true,
     },
     duree: {
-      type: Number, // en heures par exemple
+      type: Number,
       required: true,
+      min: 0.01,
     },
   },
   { timestamps: true }
