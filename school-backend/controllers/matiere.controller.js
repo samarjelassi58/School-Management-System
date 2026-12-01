@@ -54,7 +54,7 @@ exports.addMatiere = async (req, res) => {
       );
     }
 
-    res.status(201).json(matiere);
+    res.status(201).json({ success: true, data: matiere });
   } catch (error) {
     console.error("Erreur ajout matière :", error);
     const status = error.code === 11000 ? 409 : error.name === "ValidationError" ? 400 : 500;
@@ -108,7 +108,7 @@ exports.deleteMatiere = async (req, res) => {
 exports.getMatiere = async (req, res) => {
   try {
     const matieres = await Matiere.find().populate("classes", "nom");
-    res.status(200).json(matieres);
+    res.status(200).json({ success: true, data: matieres, count: matieres.length });
   } catch (error) {
     res.status(500).json({ message: "Erreur lors de la récupération", error });
   }
