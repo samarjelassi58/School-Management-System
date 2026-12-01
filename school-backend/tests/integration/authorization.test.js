@@ -17,6 +17,7 @@ const {
   createParent,
   createResultat,
   createStudent,
+  DEFAULT_PASSWORD,
   tokenFor,
 } = require("../factories");
 
@@ -303,15 +304,15 @@ describe("routes publiques", () => {
   });
 
   test("/api/auth/login avec identifiants valides ne retourne pas motDePasse", async () => {
-    const { A } = c;
-    const response = await call("post", "/api/auth/login", {
-      body: { login: A.eleve.login, motDePasse: "MotDePasse123!" },
-    });
+    for (const utilisateur of [c.admin, c.A.parent, c.A.eleve]) {
+      const response = await call("post", "/api/auth/login", {
+        body: { login: utilisateur.login, motDePasse: DEFAULT_PASSWORD },
+      });
 
-    expect(response.status).toBe(200);
-    expect(response.body.user).toBeDefined();
-    // Vérifier que le motDePasse n'est pas retourné
-    assertNoPassword(response.body.user, "/api/auth/login");
+      expect(response.status).toBe(200);
+      expect(response.body.user).toBeDefined();
+      assertNoPassword(response.body, `/api/auth/login (${utilisateur.role})`);
+    }
   });
 });
 
