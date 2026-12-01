@@ -5,20 +5,26 @@ const addToBlacklist = (token, expiresAt) => {
 };
 
 const isTokenBlacklisted = (token) => {
-  return blacklistedTokens.has(token);
+  const expiresAt = blacklistedTokens.get(token);
+  if (expiresAt === undefined) return false;
+  if (expiresAt <= Date.now()) {
+    blacklistedTokens.delete(token);
+    return false;
+  }
+  return true;
 };
 
 const cleanExpiredTokens = () => {
   const now = Date.now();
   for (const [token, expiresAt] of blacklistedTokens.entries()) {
-    if (expiresAt <= now) {
+    if (typeof expiresAt !== "number" || expiresAt <= now) {
       blacklistedTokens.delete(token);
     }
   }
 };
 
-// Clean up every hour
-setInterval(cleanExpiredTokens, 3600000);
+const cleanupTimer = setInterval(cleanExpiredTokens, 3600000);
+cleanupTimer.unref();
 
 module.exports = {
   blacklistedTokens,

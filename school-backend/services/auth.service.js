@@ -6,17 +6,25 @@ const authenticate = async (login, motDePasse) => {
   const user = await User.findOne({ login }).select("+motDePasse");
 
   if (!user) {
-    throw new Error("Utilisateur non trouvé");
+    const error = new Error("Identifiants invalides.");
+    error.code = "INVALID_CREDENTIALS";
+    throw error;
   }
 
   const isMatch = await bcrypt.compare(motDePasse, user.motDePasse);
   if (!isMatch) {
-    throw new Error("Mot de passe incorrect");
+    const error = new Error("Identifiants invalides.");
+    error.code = "INVALID_CREDENTIALS";
+    throw error;
+  }
+
+  if (!process.env.JWT_SECRET) {
+    throw new Error("JWT_SECRET is not configured");
   }
 
   const token = jwt.sign(
     { id: user._id, role: user.role },
-    process.env.JWT_SECRET || "secretkey",
+    process.env.JWT_SECRET,
     { expiresIn: "1d" }
   );
 

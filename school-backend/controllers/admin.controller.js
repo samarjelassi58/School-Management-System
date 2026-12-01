@@ -1,10 +1,20 @@
-const User = require("../models/User");
+const mongoose = require("mongoose");
+const Admin = require("../models/Admin");
 const Parent = require("../models/Parent");
 const Student = require("../models/Student");
 
 exports.addStudentToParent = async (req, res) => {
   try {
     const { parentId, studentId } = req.body;
+    if (
+      !mongoose.Types.ObjectId.isValid(parentId) ||
+      !mongoose.Types.ObjectId.isValid(studentId)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Identifiant parent ou élève invalide.",
+      });
+    }
 
     // Trouver le parent
     const parent = await Parent.findById(parentId);
@@ -23,23 +33,31 @@ exports.addStudentToParent = async (req, res) => {
         message: "Élève non trouvé",
       });
     }
+    if (student.parent && student.parent.toString() !== parent._id.toString()) {
+      return res.status(409).json({
+        success: false,
+        message: "Cet élève est déjà associé à un autre parent.",
+      });
+    }
 
-    // Ajouter l'élève au parent
-    parent.enfants.push(studentId);
-    await parent.save();
-
-    // Ajouter le parent à l'élève
-    student.parent = parentId;
-    await student.save();
+    await Promise.all([
+      Parent.findByIdAndUpdate(parent._id, {
+        $addToSet: { enfants: student._id },
+      }),
+      Student.findByIdAndUpdate(student._id, {
+        $set: { parent: parent._id },
+      }),
+    ]);
 
     res.status(200).json({
       success: true,
       message: "Élève ajouté au parent avec succès",
     });
   } catch (error) {
-    res.status(400).json({
+    const status = error.name === "ValidationError" ? 400 : 500;
+    res.status(status).json({
       success: false,
-      message: error.message,
+      message: status === 400 ? error.message : "Erreur lors de l'association de l'élève.",
     });
   }
 };
@@ -68,9 +86,10 @@ exports.createAdmin = async (req, res) => {
       },
     });
   } catch (error) {
-    res.status(400).json({
+    const status = error.code === 11000 ? 409 : error.name === "ValidationError" ? 400 : 500;
+    res.status(status).json({
       success: false,
-      message: error.message,
+      message: status === 500 ? "Erreur lors de la création de l'administrateur." : error.message,
     });
   }
 };

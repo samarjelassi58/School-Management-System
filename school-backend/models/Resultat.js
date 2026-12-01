@@ -11,9 +11,11 @@ const Resultat = new mongoose.Schema({
     ref: "Student",
     required: true,
   },
-  note1: { type: Number, default: 0 },
-  note2: { type: Number, default: 0 },
-  moyenne: { type: Number, default: 0 },
+  note1: { type: Number, required: true, min: 0, max: 20 },
+  note2: { type: Number, required: true, min: 0, max: 20 },
+  moyenne: { type: Number, required: true, min: 0, max: 20 },
 });
+
+Resultat.index({ ideleve: 1, idmatiere: 1 }, { unique: true });
 
 module.exports = mongoose.model("Resultat", Resultat);

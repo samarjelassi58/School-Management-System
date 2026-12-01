@@ -2,6 +2,10 @@ const mongoose = require("mongoose");
 require("dotenv").config();
 
 const connectDB = async () => {
+  if (!process.env.MONGO_URI) {
+    throw new Error("MONGO_URI must be configured before connecting to MongoDB.");
+  }
+
   try {
     // Configuration des options MongoDB
     const options = {
@@ -24,15 +28,9 @@ const connectDB = async () => {
       console.log("⚠️  Déconnecté de MongoDB");
     });
 
-    // Fermeture propre lors de l'arrêt de l'application
-    process.on("SIGINT", async () => {
-      await mongoose.connection.close();
-      console.log("⏹  Connexion MongoDB fermée (SIGINT)");
-      process.exit(0);
-    });
   } catch (error) {
     console.error("❌ Échec de connexion à MongoDB:", error.message);
-    process.exit(1);
+    throw error;
   }
 };
 

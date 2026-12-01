@@ -92,6 +92,7 @@ web-build/
 
 # Backend specific
 uploads/
+school-backend/reports/
 *.log
 
 # IDE files
