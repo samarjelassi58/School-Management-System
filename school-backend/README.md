@@ -320,8 +320,8 @@ Le script est réexécutable (pas de doublons). Les comptes et mots de passe son
 
 | Commande ou fichier | Usage |
 | --- | --- |
-| `npm test` | Tests unitaires (sans base de données). |
-| `npm run test:api` | Test d'intégration de bout en bout : charge les données de démonstration, démarre l'API, teste les routes (authentification, CRUD, droits d'accès, déconnexion), nettoie ses données et écrit toutes les requêtes/réponses (mots de passe et jetons masqués) dans `reports/api-report.json`. Utilise la base de `MONGO_URI`. |
+| `npm test` | Tous les tests (Jest). Les tests d'intégration utilisent une base MongoDB en mémoire (`mongodb-memory-server`) : aucun MongoDB local ni fichier `.env` requis. |
+| `npm run test:unit` / `npm run test:integration` / `npm run test:coverage` | Tests unitaires, tests d'intégration, couverture. |
 | `postman/` | Collection et environnement Postman à importer pour tester à la main ou lancer avec le Runner. Le dossier 8 (emploi du temps) demande une image et est à exclure du Runner. |
 
 Exécution de la collection en ligne de commande (serveur lancé) :
