@@ -138,6 +138,8 @@ describe("PUT /api/student/:id/update", () => {
     ["login trop court", { login: "abc" }],
     ["mot de passe trop court", { motDePasse: "1" }],
     ["nom trop court", { nom: "A" }],
+    ["prénom vide", { prenom: "   " }],
+    ["prénom non textuel", { prenom: 12 }],
     ["date invalide", { dateNaissance: "x" }],
     ["classe invalide", { classe: INVALID_ID }],
   ])("400 : %s", async (_nom, body) => {
@@ -165,6 +167,18 @@ describe("PUT /api/student/:id/update", () => {
     expect(
       (await call("put", `/api/student/${student._id}/update`, { token, body: { classe: newId() } })).status
     ).toBe(404);
+  });
+
+  test("400 : identifiant invalide sans modifier d'élève", async () => {
+    const student = await createStudent();
+
+    const response = await call("put", `/api/student/${INVALID_ID}/update`, {
+      token,
+      body: { nom: "Modifié" },
+    });
+
+    expect(response.status).toBe(400);
+    expect((await Student.findById(student._id)).nom).toBe(student.nom);
   });
 });
 
