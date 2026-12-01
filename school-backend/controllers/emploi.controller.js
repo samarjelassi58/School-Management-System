@@ -6,7 +6,7 @@ const fs = require("fs");
 const crypto = require("crypto");
 const path = require("path");
 
-const uploadDirectory = path.join(__dirname, "..", "uploads");
+const uploadDirectory = process.env.UPLOADS_DIR || path.join(__dirname, "..", "uploads");
 const extensionByMimeType = {
   "image/jpeg": ".jpg",
   "image/png": ".png",

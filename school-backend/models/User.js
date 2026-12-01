@@ -43,7 +43,7 @@ const UserSchema = new mongoose.Schema(
 
 UserSchema.pre("save", async function () {
   if (!this.isModified("motDePasse")) return;
-  this.motDePasse = await bcrypt.hash(this.motDePasse, 10);
+  this.motDePasse = await bcrypt.hash(this.motDePasse, Number(process.env.BCRYPT_ROUNDS) || 10);
 });
 
 module.exports = mongoose.model("User", UserSchema);
