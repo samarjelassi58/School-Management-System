@@ -8,7 +8,7 @@ module.exports = async (req, res, next) => {
     if (!authHeader || !authHeader.startsWith("Bearer ")) {
       return res.status(401).json({
         success: false,
-        message: "Authorization header missing or invalid",
+        message: "En-tête d'autorisation manquant ou invalide",
       });
     }
 
@@ -17,7 +17,7 @@ module.exports = async (req, res, next) => {
     if (isTokenBlacklisted(token)) {
       return res.status(401).json({
         success: false,
-        message: "Session expired. Please login again",
+        message: "Session expirée. Veuillez vous reconnecter.",
       });
     }
 
@@ -35,7 +35,7 @@ module.exports = async (req, res, next) => {
     if (!user) {
       return res
         .status(401)
-        .json({ success: false, message: "User no longer exists" });
+        .json({ success: false, message: "Cet utilisateur n'existe plus." });
     }
 
     req.user = { id: user._id, role: user.role };
