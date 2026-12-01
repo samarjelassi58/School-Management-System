@@ -46,4 +46,11 @@ UserSchema.pre("save", async function () {
   this.motDePasse = await bcrypt.hash(this.motDePasse, Number(process.env.BCRYPT_ROUNDS) || 10);
 });
 
+// Transformation pour exclure motDePasse de tous les sérialisations JSON
+UserSchema.methods.toJSON = function () {
+  const obj = this.toObject();
+  delete obj.motDePasse;
+  return obj;
+};
+
 module.exports = mongoose.model("User", UserSchema);

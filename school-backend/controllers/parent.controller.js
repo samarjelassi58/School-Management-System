@@ -37,7 +37,7 @@ exports.getParentWithChildren = async (req, res) => {
       return res.status(404).json({ message: "Parent non trouvé." });
     }
 
-    res.status(200).json({ success: true, data: parent });
+    res.status(200).json({ success: true, data: JSON.parse(JSON.stringify(parent)) });
   } catch (error) {
     console.error("Erreur lors de la récupération du parent :", error.message);
     res
@@ -335,7 +335,7 @@ exports.updateParent = async (req, res) => {
     res.status(200).json({
       success: true,
       message: "Parent mis à jour avec succès.",
-      data: parent,
+      data: JSON.parse(JSON.stringify(parent)),
     });
   } catch (error) {
     console.error("Erreur mise à jour parent :", error.message);
