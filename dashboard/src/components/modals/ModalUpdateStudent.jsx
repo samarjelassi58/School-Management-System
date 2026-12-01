@@ -20,7 +20,7 @@ const ModalUpdateStudent = ({ isOpen, onClose, studentData }) => {
 
   useEffect(() => {
     if (isOpen && storedToken) {
-      dispatch(getClassesAPI(storedToken));
+      dispatch(getClassesAPI(storedToken)).catch((error) => console.error("Chargement des classes :", error.message));
     }
   }, [isOpen, dispatch, storedToken]);
 

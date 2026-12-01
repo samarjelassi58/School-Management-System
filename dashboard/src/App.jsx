@@ -1,5 +1,9 @@
-import React from "react";
-import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { useDispatch, useSelector } from "react-redux";
+import axios from "axios";
+import { BrowserRouter as Router, Routes, Route, Navigate, Outlet, Link } from "react-router-dom";
+import { checkAuth, expireSession, logout } from "./redux/actions/auth.actions";
+import { AUTH_API } from "./redux/utils/api";
 import SignIn from "./pages/SignIn";
 import Home from "./pages/Home"
 import AdminProfile from "./pages/AdminProfile";
@@ -12,12 +16,114 @@ import Absences from "./pages/Absences";
 import DetailAbsencesEleve from "./pages/DetailAbsencesEleve" 
 import Resultats from "./pages/Resultats";
 
+function SessionGate({ children }) {
+  const dispatch = useDispatch();
+  const [attempt, setAttempt] = useState(0);
+  const [session, setSession] = useState(null);
+  const [disconnecting, setDisconnecting] = useState(false);
+
+  useEffect(() => {
+    const interceptor = axios.interceptors.response.use(
+      (response) => response,
+      (error) => {
+        const url = error.config?.url;
+        const authRequest = ["/login", "/logout", "/verify"].some((path) => url === `${AUTH_API}${path}`);
+        const token = localStorage.getItem("token");
+        const requestToken = error.config?.headers?.Authorization;
+        if (error.response?.status === 401 && !authRequest && token && requestToken === `Bearer ${token}`) {
+          dispatch(expireSession());
+        }
+        return Promise.reject(error);
+      },
+    );
+    return () => axios.interceptors.response.eject(interceptor);
+  }, [dispatch]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    dispatch(checkAuth(controller.signal))
+      .then((result) => {
+        if (!controller.signal.aborted) setSession(result);
+      })
+      .catch((error) => {
+        if (!controller.signal.aborted) {
+          console.error("Vérification de la session :", error.message);
+          setSession({ status: "error", message: "Impossible de vérifier la session. Veuillez réessayer." });
+        }
+      });
+    return () => controller.abort();
+  }, [dispatch, attempt]);
+
+  const handleDisconnect = async () => {
+    setDisconnecting(true);
+    try {
+      await dispatch(logout());
+    } catch (error) {
+      console.error(error.message);
+      if (!error.localSessionCleared) {
+        setSession({ status: "error", message: "Impossible de fermer la session locale. Veuillez réessayer." });
+        setDisconnecting(false);
+        return;
+      }
+    }
+    setSession({ status: "ready" });
+    setDisconnecting(false);
+  };
+
+  if (!session) {
+    return <p className="state-neutral m-8 p-6 text-center" role="status">Vérification de votre session...</p>;
+  }
+
+  if (session.status === "error") {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-[#f8faf6] p-6">
+        <div className="surface-card w-full max-w-md p-8">
+          <h1 className="text-xl font-bold text-[#233d39]">Session indisponible</h1>
+          <p className="state-error mt-4 p-4" role="alert">{session.message}</p>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <button className="button-primary px-5 py-3" onClick={() => { setSession(null); setAttempt((value) => value + 1); }} disabled={disconnecting}>
+              Réessayer
+            </button>
+            <button className="rounded-2xl border border-[#cdded4] px-5 py-3 text-[#233d39]" onClick={handleDisconnect} disabled={disconnecting}>
+              {disconnecting ? "Déconnexion..." : "Se déconnecter"}
+            </button>
+          </div>
+        </div>
+      </main>
+    );
+  }
+  return children;
+}
+
+function ProtectedRoutes() {
+  const { isAuthenticated, user } = useSelector((state) => state.auth);
+  return isAuthenticated && user?.role === "admin" ? <Outlet /> : <Navigate to="/login" replace />;
+}
+
+function LoginRoute() {
+  const { isAuthenticated, user } = useSelector((state) => state.auth);
+  return isAuthenticated && user?.role === "admin" ? <Navigate to="/" replace /> : <SignIn />;
+}
+
+function NotFound() {
+  return (
+    <main className="flex min-h-screen items-center justify-center bg-[#f8faf6] p-6">
+      <div className="surface-card w-full max-w-md p-8 text-center">
+        <h1 className="text-xl font-bold text-[#233d39]">Page introuvable</h1>
+        <p className="mt-3 text-[#526a64]">Cette page n'est pas disponible.</p>
+        <Link className="button-primary mt-6 inline-block px-5 py-3" to="/">Retour à l'accueil</Link>
+      </div>
+    </main>
+  );
+}
+
 function App() {
   return (
-    <div className="min-h-screen bg-gray-50"> {/* Conteneur principal */}
-      <Router>
+    <Router>
+      <SessionGate>
         <Routes>
-          <Route path="/login" element={<SignIn />} />
+          <Route path="/login" element={<LoginRoute />} />
+          <Route element={<ProtectedRoutes />}>
           <Route path="/" element={<Home />} />
           <Route path="/profile" element={<AdminProfile />} />
           <Route path="/eleves" element={<Eleves />} />
@@ -28,9 +134,11 @@ function App() {
           <Route path="/absences" element={<Absences/>} />
           <Route path="/absences/eleve/:idEleve/:idClasse" element={<DetailAbsencesEleve />} />
           <Route path="/resultats" element={<Resultats/>} />
+          <Route path="*" element={<NotFound />} />
+          </Route>
         </Routes>
-      </Router>
-    </div>
+      </SessionGate>
+    </Router>
   );
 }
 

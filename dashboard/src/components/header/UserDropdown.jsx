@@ -5,17 +5,24 @@ import { logout } from "../../redux/actions/auth.actions"; // adjust path if nee
 
 const UserDropdown = () => {
   const [isOpen, setIsOpen] = useState(false);
+  const [logoutError, setLogoutError] = useState(null);
   const dispatch = useDispatch();
   const navigate = useNavigate();
 
-  const { user } = useSelector((state) => state.auth); // adjust based on your store shape
+  const { user, loading } = useSelector((state) => state.auth);
 
   const handleLogout = async () => {
+    setLogoutError(null);
     try {
       await dispatch(logout());
-      navigate("/login");
+      navigate("/login", { replace: true });
     } catch (error) {
-      console.error("Logout failed:", error);
+      console.error(error.message);
+      if (error.localSessionCleared) {
+        navigate("/login", { replace: true });
+      } else {
+        setLogoutError(error.message);
+      }
     }
   };
 
@@ -48,6 +55,7 @@ const UserDropdown = () => {
 
       {isOpen && (
         <div className="surface-card absolute right-0 z-50 mt-2 w-48 overflow-hidden py-1">
+          {logoutError && <p className="state-error mx-2 my-2 p-2 text-sm" role="alert">{logoutError}</p>}
           <Link
             to="/profile"
             className="block px-4 py-3 text-sm text-[#233d39] hover:bg-[#e2f4eb]"
@@ -56,9 +64,10 @@ const UserDropdown = () => {
           </Link>
           <button
             onClick={handleLogout}
+            disabled={loading}
             className="block w-full px-4 py-3 text-left text-sm text-[#8d3026] hover:bg-[#ffebe5]"
           >
-            Se déconnecter
+            {loading ? "Déconnexion..." : "Se déconnecter"}
           </button>
         </div>
       )}

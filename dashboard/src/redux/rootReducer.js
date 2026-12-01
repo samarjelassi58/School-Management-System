@@ -6,7 +6,9 @@ import studentReducer from "./reducers/student.reducer";
 import emploiReducer from "./reducers/emploi.reducer";
 import matiereReducer from "./reducers/matiere.reducer";
 import { absenceReducer } from "./reducers/absence.reducer";
-const rootReducer = combineReducers({
+import { LOGIN_FAIL, LOGOUT_FAIL, LOGOUT_SUCCESS } from "./constants/auth.constants";
+
+const appReducer = combineReducers({
   auth: authReducer,
   parent: parentReducer,
   student: studentReducer,
@@ -15,5 +17,12 @@ const rootReducer = combineReducers({
   matiere: matiereReducer,
   absence: absenceReducer,
 });
+
+const rootReducer = (state, action) => {
+  if ([LOGIN_FAIL, LOGOUT_FAIL, LOGOUT_SUCCESS].includes(action.type)) {
+    return appReducer(undefined, action);
+  }
+  return appReducer(state, action);
+};
 
 export default rootReducer;

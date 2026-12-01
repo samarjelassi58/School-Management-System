@@ -16,7 +16,7 @@ export default function TableClasse() {
 
   useEffect(() => {
     if (storedToken) {
-      dispatch(getClassesAPI(storedToken));
+      dispatch(getClassesAPI(storedToken)).catch((error) => console.error("Chargement des classes :", error.message));
     }
   }, [dispatch, storedToken]);
 
@@ -37,7 +37,7 @@ export default function TableClasse() {
       try {
         await dispatch(deleteClasseAPI(id, storedToken));
         // Refresh list after deletion:
-        dispatch(getClassesAPI(storedToken));
+        await dispatch(getClassesAPI(storedToken));
       } catch (error) {
         alert("Erreur lors de la suppression : " + error.message);
       }
@@ -65,11 +65,11 @@ export default function TableClasse() {
         </div>
 
         {loading ? (
-          <div className="text-center p-4">Chargement...</div>
+          <div className="state-neutral p-4 text-center" role="status">Chargement des classes...</div>
         ) : error ? (
-          <div className="text-center p-4 text-red-500">Erreur : {error}</div>
+          <div className="state-error p-4 text-center" role="alert">Erreur : {error}</div>
         ) : classes.length === 0 ? (
-          <div className="text-center p-4">Aucune classe trouvée.</div>
+          <div className="state-neutral p-4 text-center">Aucune classe trouvée.</div>
         ) : (
           <div className="border rounded-lg overflow-hidden">
             <table className="min-w-full border border-gray-200">
