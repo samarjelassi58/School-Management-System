@@ -3,7 +3,7 @@ import TableClasseElevesResultats from "../components/tables/TableClasseElevesRe
 
 export default function Resultats() {
   return (
-    <div className="min-h-screen bg-white">
+    <div className="min-h-screen bg-[#f8faf6]">
       <Header />
 
       <main className="max-w-6xl mx-auto p-4">

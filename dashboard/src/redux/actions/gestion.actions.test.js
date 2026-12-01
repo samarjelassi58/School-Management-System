@@ -4,9 +4,12 @@ import { ajouterParentAPI, deleteChildAssociationAPI, updateParentAPI } from "./
 import { ajouterEleveAPI, updateStudentAPI } from "./student.actions";
 import { addMatiereAPI, deleteMatiereAPI } from "./matiere.actions";
 import { addEmploiAPI, deleteEmploiAPI } from "./emploi.actions";
+import { getAllAbsences, getAbsencesParMatiereEleveAPI, supprimerAbsence } from "./absence.actions";
+import { createResult, deleteResult, getStudentResults, updateResult } from "./resultat.actions";
+import { absenceReducer } from "../reducers/absence.reducer";
 
 vi.mock("axios", () => ({
-  default: { post: vi.fn(), put: vi.fn(), delete: vi.fn() },
+  default: { get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() },
 }));
 
 let actions;
@@ -18,6 +21,57 @@ beforeEach(() => {
   vi.clearAllMocks();
   actions = [];
   vi.stubGlobal("localStorage", { getItem: () => "jeton" });
+});
+
+describe("absences et résultats", () => {
+  it("transmet les métadonnées au réducteur d'absence", async () => {
+    axios.get.mockResolvedValue({ data: { absence: { matiereId: "m1", nomMatiere: "Maths", duree: 2 } } });
+    await getAbsencesParMatiereEleveAPI("e1", "m1", "jeton")(dispatch);
+    const state = actions.reduce(absenceReducer, undefined);
+    expect(state.absencesParMatiere).toEqual([{ matiereId: "m1", nomMatiere: "Maths", ideleve: "e1", duree: 2 }]);
+  });
+
+  it("ignore une réponse tardive pour un autre élève", async () => {
+    let resolveFirst;
+    axios.get.mockImplementationOnce(() => new Promise((resolve) => { resolveFirst = resolve; }));
+    axios.get.mockResolvedValueOnce({ data: { absence: { matiereId: "m2", nomMatiere: "Français", duree: 1 } } });
+    const first = getAbsencesParMatiereEleveAPI("e1", "m1", "jeton")(dispatch);
+    await getAbsencesParMatiereEleveAPI("e2", "m2", "jeton")(dispatch);
+    resolveFirst({ data: { absence: { matiereId: "m1", nomMatiere: "Maths", duree: 2 } } });
+    await first;
+    const state = actions.reduce(absenceReducer, undefined);
+    expect(state.eleveId).toBe("e2");
+    expect(state.absencesParMatiere.map((item) => item.matiereId)).toEqual(["m2"]);
+  });
+
+  it("récupère les identifiants nécessaires à la suppression d'une absence", async () => {
+    axios.get.mockResolvedValue({ data: { absences: [{ _id: "a1", ideleve: { _id: "e1" } }] } });
+    expect(await getAllAbsences("jeton")(dispatch)).toEqual([{ _id: "a1", ideleve: { _id: "e1" } }]);
+    axios.delete.mockResolvedValue({});
+    await supprimerAbsence("a1", "jeton")(dispatch);
+    expect(axios.delete.mock.calls[0][0]).toContain("/absence/deleteabsence/a1");
+  });
+
+  it("propage une suppression d'absence refusée", async () => {
+    axios.delete.mockRejectedValue({ message: "Refusé" });
+    await expect(supprimerAbsence("a1", "jeton")(dispatch)).rejects.toBeDefined();
+    expect(actions.at(-1).payload).toBe("Refusé");
+  });
+
+  it("utilise les contrats de lecture, création, modification et suppression des résultats", async () => {
+    axios.get.mockResolvedValue({ data: { student: { _id: "e1" }, results: [], moyenneGenerale: 0 } });
+    axios.post.mockResolvedValue({ data: { result: { _id: "r1" } } });
+    axios.put.mockResolvedValue({ data: { result: { _id: "r1", note1: 12 } } });
+    axios.delete.mockResolvedValue({});
+    expect((await getStudentResults("e1", "jeton")).results).toEqual([]);
+    expect(await createResult({ studentId: "e1", subjectId: "m1", note1: 12, note2: 15 }, "jeton")).toEqual({ _id: "r1" });
+    expect(await updateResult("r1", { note1: 12 }, "jeton")).toEqual({ _id: "r1", note1: 12 });
+    await deleteResult("r1", "jeton");
+    expect(axios.get.mock.calls[0][0]).toContain("/resultat/eleve/e1");
+    expect(axios.post.mock.calls[0][0]).toMatch(/\/resultat$/);
+    expect(axios.put.mock.calls[0][0]).toMatch(/\/resultat\/r1$/);
+    expect(axios.delete.mock.calls[0][0]).toMatch(/\/resultat\/r1$/);
+  });
 });
 
 describe("matières et emplois", () => {

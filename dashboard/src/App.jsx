@@ -15,6 +15,7 @@ import Matieres from "./pages/Matieres";
 import Absences from "./pages/Absences";
 import DetailAbsencesEleve from "./pages/DetailAbsencesEleve" 
 import Resultats from "./pages/Resultats";
+import DetailResultatsEleve from "./pages/DetailResultatsEleve";
 
 function SessionGate({ children }) {
   const dispatch = useDispatch();
@@ -134,6 +135,7 @@ function App() {
           <Route path="/absences" element={<Absences/>} />
           <Route path="/absences/eleve/:idEleve/:idClasse" element={<DetailAbsencesEleve />} />
           <Route path="/resultats" element={<Resultats/>} />
+          <Route path="/resultats/eleve/:idEleve/:idClasse" element={<DetailResultatsEleve />} />
           <Route path="*" element={<NotFound />} />
           </Route>
         </Routes>
