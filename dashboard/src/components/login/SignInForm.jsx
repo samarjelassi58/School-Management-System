@@ -38,19 +38,24 @@ export default function SignInForm() {
   };
 
   return (
-    <div className="w-full max-w-md bg-white rounded-xl shadow-lg p-8">
-      <h1 className="text-2xl font-bold text-center text-gray-800 mb-2">MonLycee</h1>
-      <p className="text-center text-gray-600 mb-8">Espace Administrateur</p>
+    <div className="w-full max-w-md">
+      <div className="mb-12 flex items-center gap-3">
+        <span aria-hidden="true" className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#e2f4eb] text-xl font-bold text-[#216b58]">M</span>
+        <span className="text-lg font-bold tracking-tight text-[#233d39]">Mon Lycée</span>
+      </div>
+      <p className="mb-3 text-sm font-semibold uppercase tracking-[0.16em] text-[#216b58]">Espace administrateur</p>
+      <h1 className="text-3xl font-bold tracking-tight text-[#233d39] sm:text-4xl">Bonjour et bienvenue !</h1>
+      <p className="mb-8 mt-3 leading-relaxed text-[#526a64]">Connectez-vous pour retrouver votre espace scolaire.</p>
 
       {error && (
-        <div className="mb-4 p-3 bg-red-100 text-red-700 rounded-lg">
+        <div className="state-error mb-5 p-4">
           {error.message || "Erreur de connexion"}
         </div>
       )}
 
       <form className="space-y-5" onSubmit={handleLogin}>
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label className="mb-2 block text-sm font-semibold text-[#233d39]">
             Login <span className="text-red-500">*</span>
           </label>
           <input
@@ -58,14 +63,14 @@ export default function SignInForm() {
             onChange={(e) => setLogin(e.target.value)}
             type="text"
             placeholder="Entrez votre Login"
-            className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#965261] focus:border-[#965261] transition-all"
+            className="field-control px-4 py-3"
             required
             autoFocus
           />
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label className="mb-2 block text-sm font-semibold text-[#233d39]">
             Mot de passe <span className="text-red-500">*</span>
           </label>
           <div className="relative">
@@ -74,23 +79,23 @@ export default function SignInForm() {
               onChange={(e) => setMotDePasse(e.target.value)}
               type={showPassword ? "text" : "password"}
               placeholder="Entrez votre mot de passe"
-              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#965261] focus:border-[#965261] transition-all pr-10"
+              className="field-control px-4 py-3 pr-20"
               required
             />
             <button
               type="button"
               onClick={togglePasswordVisibility}
-              className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
+              className="absolute right-4 top-1/2 -translate-y-1/2 text-sm font-semibold text-[#216b58]"
               aria-label={showPassword ? "Cacher le mot de passe" : "Afficher le mot de passe"}
             >
-              {showPassword ? '🙈' : '👁️'}
+              {showPassword ? 'Masquer' : 'Afficher'}
             </button>
           </div>
         </div>
 
         <button
           type="submit"
-          className="w-full py-3 px-4 bg-[#965261] hover:bg-[#7a4350] text-white font-medium rounded-lg shadow-md transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-[#965261] focus:ring-offset-2 disabled:opacity-50"
+          className="button-primary w-full px-4 py-3.5"
           disabled={loading || !login || !motDePasse}
         >
           {loading ? 'Connexion en cours...' : 'Se connecter'}
