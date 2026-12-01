@@ -1,37 +1,20 @@
-import React, { useState, useEffect, useLayoutEffect } from 'react';
+import { useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { useNavigate } from 'react-router-dom';
 import { loginAction } from '../../redux/actions/auth.actions';
 
 export default function SignInForm() {
   const dispatch = useDispatch();
-  const navigate = useNavigate();
-
-  const { isAuthenticated, user, loading, error } = useSelector((state) => state.auth); 
+  const { loading, error, warning } = useSelector((state) => state.auth);
 
   const [login, setLogin] = useState('');
   const [motDePasse, setMotDePasse] = useState('');
-  const [isReady, setIsReady] = useState(false); 
   const [showPassword, setShowPassword] = useState(false);
 
   const handleLogin = (e) => {
     e.preventDefault();
     if (!login || !motDePasse) return; 
-    console.log("debut")
     dispatch(loginAction({ login, motDePasse }));
   };
-
-  useLayoutEffect(() => {
-    setIsReady(true);
-  }, []);
-
-  useEffect(() => {
-    if (isReady && isAuthenticated && user) {
-      if (user.role === "admin") {
-        navigate('/');
-      }
-    }
-  }, [isReady, isAuthenticated, user, navigate]);
 
   const togglePasswordVisibility = () => {
     setShowPassword(!showPassword);
@@ -48,20 +31,27 @@ export default function SignInForm() {
       <p className="mb-8 mt-3 leading-relaxed text-[#526a64]">Connectez-vous pour retrouver votre espace scolaire.</p>
 
       {error && (
-        <div className="state-error mb-5 p-4">
-          {error.message || "Erreur de connexion"}
+        <div className="state-error mb-5 p-4" role="alert">
+          {error}
+        </div>
+      )}
+      {warning && (
+        <div className="state-error mb-5 p-4" role="alert">
+          {warning}
         </div>
       )}
 
       <form className="space-y-5" onSubmit={handleLogin}>
         <div>
-          <label className="mb-2 block text-sm font-semibold text-[#233d39]">
+          <label htmlFor="login" className="mb-2 block text-sm font-semibold text-[#233d39]">
             Login <span className="text-red-500">*</span>
           </label>
           <input
+            id="login"
             value={login}
             onChange={(e) => setLogin(e.target.value)}
             type="text"
+            autoComplete="username"
             placeholder="Entrez votre Login"
             className="field-control px-4 py-3"
             required
@@ -70,14 +60,16 @@ export default function SignInForm() {
         </div>
 
         <div>
-          <label className="mb-2 block text-sm font-semibold text-[#233d39]">
+          <label htmlFor="motDePasse" className="mb-2 block text-sm font-semibold text-[#233d39]">
             Mot de passe <span className="text-red-500">*</span>
           </label>
           <div className="relative">
             <input
+              id="motDePasse"
               value={motDePasse}
               onChange={(e) => setMotDePasse(e.target.value)}
               type={showPassword ? "text" : "password"}
+              autoComplete="current-password"
               placeholder="Entrez votre mot de passe"
               className="field-control px-4 py-3 pr-20"
               required

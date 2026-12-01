@@ -6,95 +6,131 @@ import {
   LOGOUT_REQUEST,
   LOGOUT_SUCCESS,
   LOGOUT_FAIL,
+  LOGOUT_ABORT,
 } from "../constants/auth.constants";
 import { AUTH_API } from "../utils/api";
+
+const clearSession = () => {
+  localStorage.removeItem("token");
+  localStorage.removeItem("user");
+  delete axios.defaults.headers.Authorization;
+};
+
+const connectionError = (error) => {
+  if (error.response) {
+    return error.response.data?.message || "Une erreur est survenue. Veuillez réessayer.";
+  }
+  if (axios.isAxiosError(error)) {
+    return "Impossible de joindre le serveur. Vérifiez votre connexion.";
+  }
+  return error.message || "Une erreur est survenue. Veuillez réessayer.";
+};
+
+export const expireSession = () => (dispatch) => {
+  clearSession();
+  dispatch({ type: LOGIN_FAIL, payload: "Votre session a expiré. Veuillez vous reconnecter." });
+};
 
 export const loginAction = (credentials) => async (dispatch) => {
   dispatch({ type: LOGIN_REQUEST });
 
   try {
-    const res = await axios.post(`${AUTH_API}/login`, credentials);
-    const { token, user } = res.data;
+    const { data } = await axios.post(`${AUTH_API}/login`, credentials);
+    const token = data?.token;
+    const user = data?.user;
+    if (typeof token !== "string" || !token || !user || typeof user.role !== "string") {
+      throw new Error("La réponse du serveur est invalide.");
+    }
+    if (user.role !== "admin") {
+      throw new Error("Cet espace est réservé aux administrateurs.");
+    }
 
-    // Save token and user in localStorage
     localStorage.setItem("token", token);
     localStorage.setItem("user", JSON.stringify(user));
-
-    // Directly dispatch the login success action
-    dispatch({ type: LOGIN_SUCCESS, payload: { token, user } });
-
-    // Let redux-persist handle saving the token and user automatically
     axios.defaults.headers.Authorization = `Bearer ${token}`;
-    console.log(axios.defaults.headers.Authorization); // Check if token is in the header
-  } catch (err) {
-    console.log(
-      "Erreur lors de la connexion :",
-      err.response ? err.response.data : err.message
-    );
-
-    const errorMessage =
-      err.response?.data?.message ||
-      err.message ||
-      "Erreur inconnue lors de la connexion";
-    dispatch({
-      type: LOGIN_FAIL,
-      payload: errorMessage,
-    });
+    dispatch({ type: LOGIN_SUCCESS, payload: { token, user } });
+  } catch (error) {
+    let message = connectionError(error);
+    try {
+      clearSession();
+    } catch {
+      message = "Impossible d'accéder à la session locale.";
+    }
+    dispatch({ type: LOGIN_FAIL, payload: message });
   }
 };
 
 export const logout = () => async (dispatch) => {
   dispatch({ type: LOGOUT_REQUEST });
+  let token;
   try {
-    const token = localStorage.getItem("token"); // Get the token from localStorage before removal
-
-    // Remove from localStorage
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
-
-    // Call API logout if token exists
-    if (token) {
-      await axios.post(
-        `${AUTH_API}/logout`,
-        {},
-        {
-          headers: { Authorization: `Bearer ${token}` },
-        }
-      );
-    }
-
-    // Remove axios Authorization header
-    delete axios.defaults.headers.Authorization;
-
-    dispatch({ type: LOGOUT_SUCCESS });
-    return Promise.resolve(); // Important for awaiting in the component
-  } catch (err) {
-    console.error("Logout error:", err);
-    dispatch({ type: LOGOUT_FAIL, payload: err.message });
-    return Promise.reject(err);
+    token = localStorage.getItem("token");
+  } catch {
+    dispatch({ type: LOGOUT_ABORT });
+    throw new Error("Impossible d'accéder à la session locale.");
   }
+  let failure;
+
+  try {
+    if (token) {
+      await axios.post(`${AUTH_API}/logout`, {}, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+    }
+  } catch (error) {
+    if (error.response?.status !== 401) {
+      failure = "Déconnexion locale effectuée, mais le serveur n'a pas pu révoquer le jeton.";
+    }
+  }
+
+  try {
+    clearSession();
+  } catch {
+    dispatch({ type: LOGOUT_ABORT });
+    throw new Error("Impossible d'effacer la session locale.");
+  }
+  if (failure) {
+    dispatch({ type: LOGOUT_FAIL, payload: failure });
+    const error = new Error(failure);
+    error.localSessionCleared = true;
+    throw error;
+  }
+  dispatch({ type: LOGOUT_SUCCESS });
 };
 
-export const checkAuth = () => async (dispatch) => {
+export const checkAuth = (signal) => async (dispatch) => {
+  const token = localStorage.getItem("token");
+  if (!token) {
+    clearSession();
+    dispatch({ type: LOGOUT_SUCCESS });
+    return { status: "ready" };
+  }
+
   try {
-    const token = localStorage.getItem("token");
-    const userData = localStorage.getItem("user");
-    const user = userData ? JSON.parse(userData) : null;
-
-    if (token && user) {
-      // Optional: You could verify the token with the backend here
-
-      // Set Authorization header for future requests
-      axios.defaults.headers.Authorization = `Bearer ${token}`;
-
-      dispatch({ type: LOGIN_SUCCESS, payload: { token, user } });
-
-      return { isAuthenticated: true, user };
-    } else {
-      return { isAuthenticated: false };
+    const { data } = await axios.get(`${AUTH_API}/verify`, {
+      headers: { Authorization: `Bearer ${token}` },
+      signal,
+    });
+    if (signal?.aborted) return;
+    if (!data?.user || typeof data.user.role !== "string") {
+      throw new Error("La réponse de vérification est invalide.");
     }
-  } catch (err) {
-    dispatch({ type: LOGIN_FAIL, payload: "Erreur d'authentification" });
-    return { isAuthenticated: false };
+    if (data.user.role !== "admin") {
+      clearSession();
+      dispatch({ type: LOGIN_FAIL, payload: "Cet espace est réservé aux administrateurs." });
+      return { status: "ready" };
+    }
+
+    localStorage.setItem("user", JSON.stringify(data.user));
+    axios.defaults.headers.Authorization = `Bearer ${token}`;
+    dispatch({ type: LOGIN_SUCCESS, payload: { token, user: data.user } });
+    return { status: "ready" };
+  } catch (error) {
+    if (signal?.aborted) return;
+    if (error.response?.status === 401 || error.response?.status === 403) {
+      dispatch(expireSession());
+      return { status: "ready" };
+    }
+    return { status: "error", message: connectionError(error) };
   }
 };

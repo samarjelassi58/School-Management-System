@@ -27,7 +27,7 @@ export default function Matieres() {
     dispatch(getMatieresAPI());
     const token = localStorage.getItem("token");
     if (token) {
-      dispatch(getClassesAPI(token));
+      dispatch(getClassesAPI(token)).catch((error) => console.error("Chargement des classes :", error.message));
     }
   }, [dispatch]);
 

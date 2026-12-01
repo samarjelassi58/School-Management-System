@@ -68,3 +68,10 @@ button, a, input {
   background: var(--color-coral);
   color: #8d3026;
 }
+
+.state-neutral {
+  border: 1px solid #e4eee7;
+  border-radius: 1rem;
+  background: #f4f9f5;
+  color: var(--color-muted);
+}
