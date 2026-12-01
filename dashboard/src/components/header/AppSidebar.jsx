@@ -20,23 +20,8 @@ const AppSidebar = ({ isOpen, onClose }) => {
       items: [
         { name: "Matières", icon: "📚", path: "/matieres" },
         { name: "Emplois du temps", icon: "📅", path: "/emplois" },
-        { name: "Resultats", icon: "📝", path: "/resultats" },
+        { name: "Résultats", icon: "📝", path: "/resultats" },
         { name: "Absences", icon: "❌", path: "/absences" },
-      ],
-    },
-    {
-      title: "Communication",
-      items: [
-        { name: "Messagerie", icon: "✉️", path: "/messagerie" },
-        { name: "Rendez-vous", icon: "🤝", path: "/rendez-vous" },
-       
-      ],
-    },
-    {
-      title: "Paramètres",
-      items: [
-        { name: "Comptes", icon: "👤", path: "/comptes" },
-        { name: "Configuration", icon: "⚙️", path: "/configuration" },
       ],
     },
   ];
@@ -60,17 +45,19 @@ const AppSidebar = ({ isOpen, onClose }) => {
   return (
     <aside
     ref={sidebarRef}
-    className={`fixed inset-y-0 left-0 z-40 w-64 bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 transform transition-transform duration-300 ease-in-out 
-      ${isOpen ? "translate-x-0" : "-translate-x-full"} 
-      absolute`}
+    aria-label="Navigation principale"
+    aria-hidden={!isOpen}
+    inert={!isOpen}
+    className={`fixed inset-y-0 left-0 z-50 w-72 border-r border-[#e4eee7] bg-white shadow-xl transition-transform duration-300
+      ${isOpen ? "translate-x-0" : "-translate-x-full"}`}
     >
       <div className="flex flex-col h-full overflow-y-auto">
-        <div className="flex items-center justify-between px-4 py-4 border-b border-gray-200 dark:border-gray-700">
-          <h1 className="text-xl font-semibold text-gray-800 dark:text-white">Portail Scolaire</h1>
+        <div className="flex items-center justify-between border-b border-[#e4eee7] px-6 py-6">
+          <span className="text-lg font-bold text-[#233d39]">Mon Lycée</span>
           {onClose && (
             <button
               onClick={onClose}
-              className="text-gray-500 hover:text-gray-700 dark:text-gray-300 dark:hover:text-white"
+              className="rounded-lg p-2 text-[#526a64] hover:bg-[#e2f4eb]"
               aria-label="Fermer le menu"
             >
               ✖
@@ -78,10 +65,10 @@ const AppSidebar = ({ isOpen, onClose }) => {
           )}
         </div>
 
-        <nav className="flex-1 px-4 py-4 space-y-6">
+        <nav className="flex-1 space-y-7 px-4 py-6">
           {menuSections.map((section, index) => (
             <div key={index}>
-              <h3 className="px-2 text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+              <h3 className="px-3 text-xs font-semibold uppercase tracking-wider text-[#526a64]">
                 {section.title}
               </h3>
               <ul className="mt-2 space-y-1">
@@ -89,11 +76,12 @@ const AppSidebar = ({ isOpen, onClose }) => {
                   <li key={idx}>
                     <Link
                       to={item.path}
-                      className={`flex items-center px-3 py-2 text-sm font-medium rounded-md transition-colors ${
+                      className={`flex items-center rounded-xl px-3 py-3 text-sm font-medium transition-colors ${
                         isActive(item.path)
-                          ? "bg-blue-100 text-blue-700 dark:bg-gray-700 dark:text-white"
-                          : "text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700"
+                          ? "bg-[#e2f4eb] text-[#195344]"
+                          : "text-[#526a64] hover:bg-[#f4f9f5]"
                       }`}
+                      aria-current={isActive(item.path) ? "page" : undefined}
                       onClick={onClose}
                     >
                       <span className="mr-3">{item.icon}</span>

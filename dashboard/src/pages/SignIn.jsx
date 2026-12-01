@@ -1,18 +1,15 @@
-import React from "react";
-import GridShape from "../components/login/GridShape"
+import GridShape from "../components/login/GridShape";
 import SignInForm from "../components/login/SignInForm";
+
 export default function SignIn() {
   return (
-    <div className="flex h-screen w-full bg-gray-50">
-      {/* Left Side - Form */}
-      <div className="flex flex-col justify-center items-center w-full lg:w-1/2 p-6">
-<SignInForm/>
+    <div className="min-h-screen bg-[#f8faf6] p-4 sm:p-6 lg:p-8">
+      <div className="mx-auto grid min-h-[calc(100vh-3rem)] max-w-7xl overflow-hidden rounded-[2rem] bg-white shadow-[0_20px_70px_rgba(34,79,61,0.08)] lg:grid-cols-2">
+        <div className="flex items-center justify-center px-6 py-12 sm:px-12">
+          <SignInForm />
+        </div>
+        <GridShape />
       </div>
-
-      {/* Right Side - Branding */}
-      <div className="hidden lg:flex items-center justify-center w-1/2 bg-[#965261] relative overflow-hidden">
-<GridShape/>
-</div>
     </div>
   );
 }
