@@ -121,6 +121,19 @@ describe("PUT /api/student/:id/update", () => {
     expect((await Classe.findById(nouvelle._id)).enfants.map(String)).toEqual([String(student._id)]);
   });
 
+  // Bug connu : le code accepte le changement de classe et laisse des résultats liés à une matière de l'ancienne classe
+  test.failing("changer de classe d'un élève ayant des résultats doit être refusé (409)", async () => {
+    const resultat = await createResultat();
+    const nouvelle = await createClasse();
+
+    const response = await call("put", `/api/student/${resultat.ideleve}/update`, {
+      token,
+      body: { classe: String(nouvelle._id) },
+    });
+
+    expect(response.status).toBe(409);
+  });
+
   test.each([
     ["login trop court", { login: "abc" }],
     ["mot de passe trop court", { motDePasse: "1" }],
