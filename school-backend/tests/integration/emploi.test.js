@@ -25,6 +25,7 @@ beforeEach(async () => {
 
 // Supprime tout fichier créé pendant le test
 afterEach(() => {
+  jest.restoreAllMocks();
   for (const fichier of listUploads()) {
     if (!avant.has(fichier)) fs.unlinkSync(path.join(uploadsDir, fichier));
   }
@@ -92,6 +93,30 @@ describe("POST /api/emploi/addEmploi", () => {
 
     expect(response.status).toBe(409);
     expect(listUploads()).toEqual(apresPremier);
+  });
+
+  test("409 : un emploi existe même si la référence de classe est absente", async () => {
+    const classe = await createClasse();
+    await Emploi.create({ idClasse: classe._id, image: "uploads/existant.png", date: new Date() });
+
+    const response = await upload(admin.token, { classeId: classe._id });
+
+    expect(response.status).toBe(409);
+    expect(await Emploi.countDocuments({ idClasse: classe._id })).toBe(1);
+    expect(listUploads()).toEqual(avant);
+  });
+
+  test("500 : échec de mise à jour de la classe, emploi et fichier supprimés", async () => {
+    const classe = await createClasse();
+    jest.spyOn(Classe.prototype, "save").mockRejectedValueOnce(new Error("base indisponible"));
+
+    const response = await upload(admin.token, { classeId: classe._id });
+
+    expect(response.status).toBe(500);
+    expect(response.body.message).toBe("Erreur lors de l'ajout de l'emploi du temps.");
+    expect(await Emploi.countDocuments({ idClasse: classe._id })).toBe(0);
+    expect((await Classe.findById(classe._id)).idEmploi).toBeUndefined();
+    expect(listUploads()).toEqual(avant);
   });
 });
 
