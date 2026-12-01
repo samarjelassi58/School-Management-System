@@ -25,4 +25,16 @@ describe("utils/tokenManager", () => {
     expect(blacklistedTokens.has("expired-token")).toBe(false);
     expect(blacklistedTokens.has("invalid-expiry-token")).toBe(false);
   });
+
+  test("un jeton non révoqué n'est pas signalé", () => {
+    expect(isTokenBlacklisted("jamais-vu")).toBe(false);
+  });
+
+  test("le nettoyage conserve les jetons encore valides", () => {
+    blacklistedTokens.set("encore-valide", Date.now() + 60_000);
+
+    cleanExpiredTokens();
+
+    expect(isTokenBlacklisted("encore-valide")).toBe(true);
+  });
 });
