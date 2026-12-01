@@ -320,28 +320,136 @@ npm run seed:demo
 
 Le script est réexécutable (pas de doublons). Les comptes et mots de passe sont dans [`DEMO-ACCOUNTS.md`](./DEMO-ACCOUNTS.md).
 
-## Tester l'API
+## 8. Tests automatisés et rapports
 
-| Commande ou fichier | Usage |
+### Commandes
+
+À exécuter depuis `school-backend`, après `npm ci` :
+
+| Commande | Utilisation |
 | --- | --- |
-| `npm test` | Tous les tests (Jest). Les tests d'intégration utilisent une base MongoDB en mémoire (`mongodb-memory-server`) : aucun MongoDB local ni fichier `.env` requis. |
-| `npm run test:unit` / `npm run test:integration` / `npm run test:coverage` | Tests unitaires, tests d'intégration, couverture. |
-| `postman/` | Collection et environnement Postman à importer pour tester à la main ou lancer avec le Runner. Le dossier 8 (emploi du temps) demande une image et est à exclure du Runner. |
+| `npm test` | Exécuter tous les tests unitaires et d'intégration. |
+| `npm run test:unit` | Exécuter uniquement les tests unitaires. |
+| `npm run test:integration` | Exécuter uniquement les tests d'intégration de l'API. |
+| `npm run test:api:rapport` | Exécuter les tests d'intégration et générer leur rapport HTML. |
+| `npm run test:coverage` | Exécuter les tests avec mesure et contrôle de la couverture. |
 
-Les tests neutralisent `dotenv` et utilisent un répertoire temporaire pour les
-téléversements. MongoDB 8.2.6 peut être téléchargé au premier lancement. Le
-rapport de couverture est dans `coverage/` ; les seuils de 80 % s'appliquent
-globalement et à chacun des quatre répertoires configurés dans
-[`jest.config.js`](./jest.config.js). La [CI](../.github/workflows/ci.yml)
-exécute les tests sur push et pull request et publie le rapport en artefact.
+### Comment les tests fonctionnent
 
-Exécution de la collection en ligne de commande (serveur lancé) :
+- **Jest** organise et exécute les tests ; **Supertest** envoie des requêtes
+  HTTP à l'application Express sans démarrer le serveur habituel.
+- Les tests unitaires couvrent notamment les moyennes et les notes, les jetons
+  JWT, leur révocation, les middlewares d'accès, la santé et le refus de
+  démarrage sans `JWT_SECRET`. Voir [`tests/unit/`](./tests/unit/).
+- Les tests d'intégration utilisent `mongodb-memory-server` et des fabriques de
+  données. Chaque fichier de test dispose de sa propre base MongoDB locale ; les
+  collections sont vidées entre les tests et les index sont créés avant leur
+  exécution. Le binaire MongoDB est fixé à la version **8.2.6** et peut être
+  téléchargé au premier lancement.
+- Les tests neutralisent `dotenv`, utilisent un secret de test et un dossier
+  temporaire pour les téléversements, et fixent `BCRYPT_ROUNDS` à 4. Ils ne
+  nécessitent ni serveur MongoDB externe ni fichier `.env` du projet.
+
+La configuration se trouve dans [`jest.config.js`](./jest.config.js), et
+l'initialisation de la base dans [`tests/helpers/db.js`](./tests/helpers/db.js).
+
+### Tests d'intégration par ressource
+
+Les méthodes, chemins et droits des routes figurent dans la
+[liste des routes](#6-routes-disponibles). Les suites ci-dessous vérifient
+leurs principaux comportements, y compris les erreurs et les conflits :
+
+| Suite | Ce qui est testé |
+| --- | --- |
+| [auth.test.js](./tests/integration/auth.test.js) | Connexion, vérification et déconnexion ; identifiants, jetons et erreurs. |
+| [admin.test.js](./tests/integration/admin.test.js) | Création d'administrateur, hachage puis connexion ; association parent-élève et conflits. |
+| [classe.test.js](./tests/integration/classe.test.js) | Création, liste, modification, suppression et matières d'une classe. |
+| [matiere.test.js](./tests/integration/matiere.test.js) | Création, liste, suppression et liens avec les classes. |
+| [emploi.test.js](./tests/integration/emploi.test.js) | Ajout avec image, lectures, suppression et nettoyage en cas d'erreur. |
+| [student.test.js](./tests/integration/student.test.js) | Gestion des élèves, recherche, lectures et liens avec classes et parents. |
+| [parent.test.js](./tests/integration/parent.test.js) | Gestion des parents, recherche et associations avec leurs enfants. |
+| [absence.test.js](./tests/integration/absence.test.js) | Ajout et cumul, lectures, retrait partiel et suppression d'absences. |
+| [resultat.test.js](./tests/integration/resultat.test.js) | Gestion des notes, moyennes, validations et protection contre les doublons. |
+| [health.test.js](./tests/integration/health.test.js) | Réponse de santé lorsque la base est connectée. |
+| [authorization.test.js](./tests/integration/authorization.test.js) | Matrice des routes : authentification, rôles, propriété et absence récursive de champs de mot de passe dans les réponses de succès. |
+| [scenarios.test.js](./tests/integration/scenarios.test.js) | Parcours CRUD, refus d'accès, déconnexion et lecture des résultats par l'élève et son parent. |
+| [passwordHash.test.js](./tests/integration/passwordHash.test.js) | Hachage des mots de passe des trois rôles et unicité du login. |
+
+La matrice compare les routes déclarées aux routes qu'elle teste. Elle vérifie
+notamment les réponses 401 pour les jetons absents ou invalides et 403 pour
+les rôles ou propriétaires non autorisés. Certains cas de refus sont ignorés
+lorsqu'ils ne s'appliquent pas à une route. Les lectures des emplois du temps
+restent accessibles à tout utilisateur authentifié, sans contrôle de classe.
+
+### Rapport HTML des tests API
+
+```bash
+npm run test:api:rapport
+```
+
+Ouvrir ensuite `school-backend/reports/api/index.html` dans le navigateur
+intégré de VS Code ou dans un navigateur habituel. Le rapport est un fichier
+HTML autonome généré à partir de la dernière exécution de cette commande :
+
+- le tableau de bord indique le nombre de suites et de tests, les échecs et les
+  tests ignorés ;
+- les détails présentent les fichiers de test, les noms des cas et leur statut.
+  Les noms de routes apparaissent lorsqu'ils sont présents dans les tests ;
+- les détails des échecs sont disponibles pour aider au diagnostic.
+
+Ce rapport reflète les résultats des tests, pas un score de couverture par
+route. Les scénarios transversaux ne portent pas tous le nom d'une route.
+Le dossier `reports/` est généré localement et ignoré par Git : relancer la
+commande pour actualiser le rapport.
+
+Deux tests utilisent `test.failing` pour documenter des comportements à
+corriger : le 404 attendu pour une classe inexistante et le refus du changement
+de classe d'un élève ayant déjà des résultats. Jest les compte comme réussis
+tant que leurs assertions échouent : leur statut vert ne signifie donc pas que
+ces bugs sont corrigés. Voir le [rapport de bugs](./docs/rapport-bugs.md).
+
+### Couverture du code et CI
+
+`npm run test:coverage` produit un rapport différent dans
+`school-backend/coverage/lcov-report/index.html`. Il mesure la couverture du
+code, et non le résultat détaillé de chaque route. Les seuils de **80 %** pour
+les instructions, branches, fonctions et lignes s'appliquent globalement et
+séparément à `controllers`, `middlewares`, `services` et `utils`.
+
+La [CI GitHub Actions](../.github/workflows/ci.yml) se déclenche sur les push et
+pull requests. Elle installe Node.js LTS, utilise les caches npm et MongoDB,
+exécute `npm ci`, le lint s'il existe, puis `npm run test:coverage`. Elle
+publie le dossier de couverture comme artefact quand il est disponible. Elle
+ne génère pas actuellement le rapport HTML des tests API décrit ci-dessus.
+
+### Tests manuels avec Postman
+
+La [collection Postman](./postman/) permet de tester l'API manuellement ou avec
+le Runner. Le dossier 8 (emploi du temps) demande une image et doit être exclu
+du Runner. Exemple en ligne de commande, avec le serveur lancé :
 
 ```bash
 npx newman run postman/School-Management-System.postman_collection.json -e postman/School-Management-Local.postman_environment.json --folder "0 - Santé" --folder "1 - Authentification"
 ```
 
-## 8. Limites opérationnelles restantes
+## 9. Travaux réalisés et limites
+
+### Travaux réalisés
+
+| Étape | Réalisation |
+| --- | --- |
+| Application | Séparation de l'application Express et du démarrage du serveur pour permettre les tests sans écoute HTTP. |
+| Isolation | Mise en place de Jest, Supertest, MongoDB de test et fabriques de données. Le fichier `.env` a été retiré du suivi Git. |
+| Tests unitaires | Vérification des calculs, de l'authentification, des middlewares et du démarrage sans secret JWT. |
+| Tests d'intégration | Suites par ressource et scénarios complets sur une base isolée. |
+| Autorisations | Matrice des routes et contrôles des rôles et de la propriété. |
+| Données sensibles | Exclusion de `motDePasse` à la sérialisation des modèles et vérifications récursives des réponses. |
+| Contrat API | Traduction de messages et documentation des formats existants. Le changement de format des réponses a été annulé pour préserver les clients. Voir [api-consistency.md](./docs/api-consistency.md). |
+| CI et couverture | Tests et seuils automatisés dans GitHub Actions ; ajout de cas d'erreur dans les contrôleurs. |
+| Hygiène et documentation | Variables documentées, fichiers générés ignorés et [rapport de bugs](./docs/rapport-bugs.md). |
+| Rapport des tests API | Commande dédiée produisant les résultats d'intégration en HTML, distincte du rapport de couverture. |
+
+### Limites opérationnelles restantes
 
 | Priorité | Sujet | État actuel |
 | --- | --- | --- |
