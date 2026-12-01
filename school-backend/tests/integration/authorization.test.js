@@ -30,6 +30,21 @@ const PNG = Buffer.from(
 const ADMIN = ["admin"];
 const TOUS = ["admin", "eleve", "parent"];
 
+// Vérifie récursivement qu'un objet ne contient pas de motDePasse
+function assertNoPassword(obj, path = "") {
+  if (obj === null || obj === undefined) return;
+  if (typeof obj !== "object") return;
+
+  for (const key in obj) {
+    if (key.toLowerCase().includes("motdepass") || key.toLowerCase().includes("password")) {
+      throw new Error(`Fuite détectée dans ${path}.${key} : champ sensible présent`);
+    }
+    if (typeof obj[key] === "object") {
+      assertNoPassword(obj[key], `${path}.${key}`);
+    }
+  }
+}
+
 // owner : null (aucune règle de propriété), "eleve" (l'élève et son parent) ou "parent" (ce parent seulement)
 // url/body reçoivent le côté testé (s) et le contexte complet (c)
 const ROUTES = [
@@ -268,6 +283,8 @@ describe.each(ROUTES)("$method $template", (route) => {
           côté: nomCote,
           status: route.status,
         });
+        // Vérifier qu'aucun motDePasse n'est retourné dans la réponse
+        assertNoPassword(response.body, `${route.template} (${acteur.cle})`);
       }
     }
   });
@@ -283,6 +300,18 @@ describe("routes publiques", () => {
 
     expect([400, 401, 404]).toContain(response.status);
     expect(response.body.message).not.toMatch(/token|jeton/i);
+  });
+
+  test("/api/auth/login avec identifiants valides ne retourne pas motDePasse", async () => {
+    const { A } = c;
+    const response = await call("post", "/api/auth/login", {
+      body: { login: A.eleve.login, motDePasse: "MotDePasse123!" },
+    });
+
+    expect(response.status).toBe(200);
+    expect(response.body.user).toBeDefined();
+    // Vérifier que le motDePasse n'est pas retourné
+    assertNoPassword(response.body.user, "/api/auth/login");
   });
 });
 

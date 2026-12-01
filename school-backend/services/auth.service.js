@@ -28,7 +28,8 @@ const authenticate = async (login, motDePasse) => {
     { expiresIn: "1d" }
   );
 
-  return { token, user };
+  // Exclure le motDePasse via toJSON et JSON.parse/stringify pour garantir l'exclusion
+  return { token, user: JSON.parse(JSON.stringify(user)) };
 };
 
 module.exports = { authenticate };
