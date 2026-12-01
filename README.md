@@ -1,5 +1,7 @@
 # School Management System
 
+[![Tests du backend](https://github.com/samarjelassi58/School-Management-System/actions/workflows/ci.yml/badge.svg)](https://github.com/samarjelassi58/School-Management-System/actions/workflows/ci.yml)
+
 Un système de gestion scolaire complet avec une API backend Node.js, un tableau de bord web React et une application mobile React Native.
 
 ## 🏗️ Architecture du Projet
@@ -12,9 +14,9 @@ Un système de gestion scolaire complet avec une API backend Node.js, un tableau
 
 ### Prérequis
 
-- Node.js (version 16 ou supérieure)
-- MongoDB (local ou MongoDB Atlas)
-- Expo CLI pour l'application mobile
+- Node.js LTS récent et npm
+- MongoDB (local ou MongoDB Atlas) pour lancer le backend ; inutile pour les tests automatisés
+- Expo Go ou un émulateur pour l'application mobile
 - Git
 
 ### 1. Backend (school-backend)
@@ -23,31 +25,32 @@ Un système de gestion scolaire complet avec une API backend Node.js, un tableau
 
 ```bash
 cd school-backend
-npm install
+npm ci
 ```
 
 #### Configuration
 
-Créez un fichier `.env` dans le dossier `school-backend` :
-
-```env
-MONGO_URI=mongodb://localhost:27017/school-management
-JWT_SECRET=votre_jwt_secret_key
-PORT=5000
-NODE_ENV=development
-```
+Si vous n'avez pas encore de fichier `.env` dans `school-backend`, créez-le à
+partir de [`school-backend/.env.example`](school-backend/.env.example), sans
+écraser une configuration existante. Renseignez `MONGO_URI` et un `JWT_SECRET`
+long et aléatoire : le serveur refuse de démarrer sans ce secret. Pour générer
+une valeur, utilisez `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`.
+Ne commitez jamais le fichier `.env`.
 
 #### Lancement
 
 ```bash
 # Mode développement avec nodemon
-npx nodemon server.js
+npm run dev
 
 # Ou mode normal
-node server.js
+npm start
 ```
 
 Le serveur sera accessible sur `http://localhost:5000`
+
+Pour créer le premier administrateur dans une base sans administrateur,
+exécutez `npm run create-admin` dans un terminal interactif.
 
 ### 2. Dashboard Web (dashboard)
 
@@ -55,7 +58,7 @@ Le serveur sera accessible sur `http://localhost:5000`
 
 ```bash
 cd dashboard
-npm install
+npm ci
 ```
 
 #### Lancement
@@ -73,7 +76,7 @@ Le dashboard sera accessible sur `http://localhost:5173`
 
 ```bash
 cd MonAppMobile
-npm install
+npm ci
 ```
 
 #### Installation d'Expo CLI (si pas déjà installé)
@@ -102,16 +105,8 @@ npm run web
 
 ### 1. Tester le Backend
 
-#### Endpoints disponibles :
-
-- **Authentification** : `POST /api/auth/login`, `POST /api/auth/register`
-- **Administrateurs** : `GET /api/admin/`, `POST /api/admin/`
-- **Parents** : `GET /api/parents/`, `POST /api/parents/`
-- **Étudiants** : `GET /api/students/`, `POST /api/students/`
-- **Classes** : `GET /api/classes/`, `POST /api/classes/`
-- **Emplois du temps** : `GET /api/emplois/`, `POST /api/emplois/`
-- **Matières** : `GET /api/matieres/`, `POST /api/matieres/`
-- **Absences** : `GET /api/absences/`, `POST /api/absences/`
+Les routes exactes et leurs accès sont détaillés dans le
+[README du backend](school-backend/README.md#6-routes-disponibles).
 
 #### Test avec curl ou Postman :
 
@@ -122,8 +117,62 @@ curl http://localhost:5000/api/health
 # Test de login (après avoir créé un utilisateur)
 curl -X POST http://localhost:5000/api/auth/login \
   -H "Content-Type: application/json" \
-  -d '{"email":"admin@school.com","password":"password123"}'
+  -d '{"login":"votre-login","motDePasse":"votre-mot-de-passe"}'
 ```
+
+### Tests automatisés et CI
+
+Depuis `school-backend` :
+
+```bash
+npm test                     # Toutes les suites
+npm run test:unit            # Tests unitaires
+npm run test:integration     # Tests d'intégration
+npm run test:coverage        # Tests et rapport de couverture
+```
+
+Les tests utilisent une base isolée `mongodb-memory-server` (MongoDB 8.2.6) et
+un répertoire de téléversement temporaire. Ils ne nécessitent ni serveur MongoDB
+local ni fichier `.env` du projet. Au premier lancement, le binaire MongoDB peut
+être téléchargé. Le rapport est dans `school-backend/coverage/` ; les seuils
+Jest sont de 80 % globalement et pour chaque répertoire de contrôleurs,
+middlewares, services et utilitaires, sur les quatre métriques.
+
+La [CI GitHub Actions](.github/workflows/ci.yml) s'exécute sur les push et
+pull requests : Node LTS, `npm ci`, lint s'il existe, couverture et artefact
+`couverture-backend`. Postman reste disponible pour les tests manuels.
+
+### API des résultats
+
+Toutes les routes ci-dessous nécessitent `Authorization: Bearer <jeton>` :
+
+| Route | Accès | Rôle |
+| --- | --- | --- |
+| `GET /api/resultat/eleve/:studentId` | Admin, élève concerné ou son parent | Résultats et moyenne générale |
+| `GET /api/resultat/classe/:classId` | Admin | Résultats et moyennes des élèves de la classe |
+| `POST /api/resultat` | Admin | Créer un résultat |
+| `PUT /api/resultat/:id` | Admin | Modifier une ou deux notes |
+| `DELETE /api/resultat/:id` | Admin | Supprimer un résultat |
+
+La création attend `studentId`, `subjectId`, `note1` et `note2` :
+
+```json
+{ "studentId": "ID_ELEVE", "subjectId": "ID_MATIERE", "note1": 12, "note2": 16 }
+```
+
+Les notes sont des nombres de 0 à 20. La matière doit appartenir à la classe de
+l'élève et un résultat ne peut exister qu'une fois par élève et matière. La
+moyenne par matière est la moyenne des deux notes ; la moyenne générale est
+pondérée par les coefficients et vaut 0 en l'absence de résultats. Les détails
+de format et de validation figurent dans le [README du backend](school-backend/README.md#api-des-résultats).
+
+### Contrôles de propriété
+
+Un élève peut consulter ses propres informations, absences et résultats ; un
+parent peut consulter ceux de ses enfants et la fiche de son propre compte
+parent. L'administrateur peut les consulter et gère les opérations de création,
+modification et suppression. Les lectures des emplois du temps sont actuellement
+ouvertes à tout utilisateur authentifié, sans contrôle de classe.
 
 ### 2. Tester le Dashboard Web
 
@@ -148,7 +197,7 @@ curl -X POST http://localhost:5000/api/auth/login \
 
 ```bash
 npm start          # Démarrer le serveur en mode production
-npx nodemon server.js  # Démarrer en mode développement
+npm run dev        # Démarrer en mode développement
 ```
 
 ### Dashboard
@@ -180,7 +229,7 @@ npm run web        # Lancer sur navigateur web
 
 2. **Erreur CORS** :
 
-   - Vérifiez la configuration CORS dans `server.js`
+   - Vérifiez la configuration CORS dans `school-backend/app.js`
    - Assurez-vous que les origines sont correctement configurées
 
 3. **Port déjà utilisé** :
@@ -189,8 +238,8 @@ npm run web        # Lancer sur navigateur web
    - Ou tuez le processus : `npx kill-port 5000`
 
 4. **Erreurs de dépendances** :
-   - Supprimez `node_modules` et `package-lock.json`
-   - Réinstallez avec `npm install`
+   - Depuis le dossier du composant, réinstallez avec `npm ci` en conservant
+     son fichier `package-lock.json` versionné.
 
 ## 📚 Documentation API
 
@@ -200,6 +249,9 @@ Une fois le backend démarré, vous pouvez tester les endpoints avec des outils 
 - Insomnia
 - Thunder Client (extension VS Code)
 - curl
+
+Voir également le [contrat des réponses](school-backend/docs/api-consistency.md)
+et le [rapport des bugs et limites](school-backend/docs/rapport-bugs.md).
 
 ## 🤝 Contribution
 
