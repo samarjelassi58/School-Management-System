@@ -91,7 +91,8 @@ dist/
 web-build/
 
 # Backend specific
-uploads/
+school-backend/uploads/*
+!school-backend/uploads/.gitkeep
 school-backend/reports/
 *.log
 
