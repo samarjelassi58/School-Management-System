@@ -41,35 +41,41 @@ export default function Matieres() {
     }
   };
 
-  const handleAdd = (e) => {
+  const handleAdd = async (e) => {
     e.preventDefault();
     if (!nom || !coefficient) return;
 
-    dispatch(
-      addMatiereAPI({
+    try {
+      await dispatch(addMatiereAPI({
         nom,
         coefficient,
         classes: selectedClasses,
-      })
-    );
-
-    setNom("");
-    setCoefficient("");
-    setSelectedClasses([]);
+      }));
+      setNom("");
+      setCoefficient("");
+      setSelectedClasses([]);
+      await dispatch(getMatieresAPI());
+    } catch (error) {
+      console.error("Ajout de la matière :", error);
+    }
   };
 
-  const handleDelete = (id) => {
+  const handleDelete = async (id) => {
     if (window.confirm("Confirmer la suppression ?")) {
-      dispatch(deleteMatiereAPI(id));
+      try {
+        await dispatch(deleteMatiereAPI(id));
+      } catch (error) {
+        console.error("Suppression de la matière :", error);
+      }
     }
   };
 
   return (
-    <div className="min-h-screen bg-white">
+    <div className="min-h-screen bg-[#f8faf6]">
       <Header />
       <main className="max-w-6xl mx-auto p-4">
-        <div className="max-w-5xl mx-auto p-6 bg-white rounded-lg shadow">
-          <h1 className="text-2xl font-bold mb-6 text-center text-blue-700">
+        <div className="surface-card max-w-5xl mx-auto p-6">
+          <h1 className="text-2xl font-bold mb-6 text-center text-[#233d39]">
             Gestion des matières
           </h1>
 
@@ -114,15 +120,16 @@ export default function Matieres() {
 
               <button
                 type="submit"
-                className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700"
+                className="button-primary px-4 py-2"
+                disabled={loading}
               >
                 Ajouter
               </button>
             </div>
           </form>
 
-          {loading && <p className="text-gray-500">Chargement...</p>}
-          {error && <p className="text-red-500">{error}</p>}
+          {loading && <p className="state-neutral p-3" role="status">Chargement...</p>}
+          {error && <p className="state-error p-3" role="alert">{error}</p>}
 
           <table className="w-full table-auto border">
             <thead>
@@ -153,7 +160,7 @@ export default function Matieres() {
                   </td>
                 </tr>
               ))}
-              {matieres.length === 0 && !loading && (
+              {matieres.length === 0 && !loading && !error && (
                 <tr>
                   <td colSpan="4" className="text-center p-4 text-gray-500">
                     Aucune matière trouvée.

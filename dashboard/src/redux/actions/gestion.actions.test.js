@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import axios from "axios";
 import { ajouterParentAPI, deleteChildAssociationAPI, updateParentAPI } from "./parent.actions";
 import { ajouterEleveAPI, updateStudentAPI } from "./student.actions";
+import { addMatiereAPI, deleteMatiereAPI } from "./matiere.actions";
+import { addEmploiAPI, deleteEmploiAPI } from "./emploi.actions";
 
 vi.mock("axios", () => ({
   default: { post: vi.fn(), put: vi.fn(), delete: vi.fn() },
@@ -15,6 +17,26 @@ const dispatch = (action) => {
 beforeEach(() => {
   vi.clearAllMocks();
   actions = [];
+  vi.stubGlobal("localStorage", { getItem: () => "jeton" });
+});
+
+describe("matières et emplois", () => {
+  it.each([
+    ["ajout de matière", () => addMatiereAPI({ nom: "Maths" }), "post"],
+    ["suppression de matière", () => deleteMatiereAPI("m1"), "delete"],
+    ["ajout d'emploi", () => addEmploiAPI(new FormData()), "post"],
+    ["suppression d'emploi", () => deleteEmploiAPI("e1"), "delete"],
+  ])("signale l'échec de %s au formulaire", async (_label, action, method) => {
+    axios[method].mockRejectedValue({ message: "Échec", response: { data: { message: "Refusé" } } });
+    await expect(action()(dispatch)).rejects.toBeDefined();
+    expect(actions.at(-1).payload).toBe("Refusé");
+  });
+
+  it("enregistre l'emploi contenu dans la réponse du serveur", async () => {
+    axios.post.mockResolvedValue({ data: { success: true, emploi: { _id: "e1" } } });
+    await addEmploiAPI(new FormData())(dispatch);
+    expect(actions.at(-1).payload).toEqual({ _id: "e1" });
+  });
 });
 
 describe("gestion des parents et élèves", () => {

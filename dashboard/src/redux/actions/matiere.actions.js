@@ -53,6 +53,7 @@ export const addMatiereAPI = (matiereData) => async (dispatch) => {
   } catch (error) {
     const errorMessage = error.response?.data?.message || error.message;
     dispatch({ type: ADD_MATIERE_FAIL, payload: errorMessage });
+    throw error;
   }
 };
 
@@ -70,5 +71,6 @@ export const deleteMatiereAPI = (id) => async (dispatch) => {
   } catch (error) {
     const errorMessage = error.response?.data?.message || error.message;
     dispatch({ type: DELETE_MATIERE_FAIL, payload: errorMessage });
+    throw error;
   }
 };
