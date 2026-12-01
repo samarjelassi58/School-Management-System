@@ -1,4 +1,6 @@
 const { call, newId, INVALID_ID } = require("../helpers/http");
+const bcrypt = require("bcryptjs");
+const Admin = require("../../models/Admin");
 const Student = require("../../models/Student");
 const Parent = require("../../models/Parent");
 const { createParent, createStudent, createUserWithToken } = require("../factories");
@@ -17,6 +19,10 @@ describe("POST /api/admin/register/admin", () => {
 
     expect(response.status).toBe(201);
     expect(response.body.admin.role).toBe("admin");
+
+    const admin = await Admin.findById(response.body.admin.id).select("+motDePasse");
+    expect(admin.motDePasse).not.toBe(body.motDePasse);
+    expect(await bcrypt.compare(body.motDePasse, admin.motDePasse)).toBe(true);
 
     const connexion = await call("post", "/api/auth/login", {
       body: { login: body.login, motDePasse: body.motDePasse },
