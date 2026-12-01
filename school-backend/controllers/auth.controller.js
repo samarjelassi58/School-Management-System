@@ -26,7 +26,7 @@ exports.login = async (req, res) => {
     res.status(200).json({
       success: true,
       token: `${token}`,
-      user: user,
+      user: JSON.parse(JSON.stringify(user)),
     });
   } catch (error) {
     const status = error.code === "INVALID_CREDENTIALS" ? 401 : 500;
