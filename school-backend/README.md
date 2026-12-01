@@ -12,7 +12,7 @@ flowchart TB
     end
 
     subgraph Backend[API REST Express]
-        Server[server.js<br/>CORS, JSON, port 5000]
+        Server[app.js / server.js<br/>CORS, JSON, port 5000]
         Routes[Routes<br/>9 modules sous /api]
         Auth[auth.js<br/>JWT, routes protégées]
         Role[role.js<br/>Rôle requis si nécessaire]
@@ -40,13 +40,14 @@ flowchart TB
     Controllers -->|Lecture/écriture des fichiers| Uploads
 ```
 
-Le serveur Express et le montage des routes se trouvent dans [`server.js`](./server.js). L'authentification et le contrôle de rôle sont appliqués selon la route : les routes publiques ne passent pas par ces middlewares, et certaines routes protégées ne demandent pas de rôle administrateur.
+L'application Express et les routes se trouvent dans [`app.js`](./app.js) ; [`server.js`](./server.js) gère la connexion et le démarrage. L'authentification et le contrôle de rôle sont appliqués selon la route : les routes publiques ne passent pas par ces middlewares, et certaines routes protégées ne demandent pas de rôle administrateur.
 
 ## 2. Structure du dossier
 
 | Dossier ou fichier | Rôle |
 | --- | --- |
-| `server.js` | Création du serveur Express, configuration CORS, routes et fichiers statiques |
+| `app.js` | Application Express, configuration CORS, routes et fichiers statiques |
+| `server.js` | Connexion MongoDB, écoute HTTP et arrêt du serveur |
 | `config/db.js` | Connexion à MongoDB et gestion des événements de connexion |
 | `routes/` | Définition des chemins HTTP et des middlewares d'accès |
 | `controllers/` | Logique des endpoints |
@@ -61,7 +62,7 @@ Le serveur Express et le montage des routes se trouvent dans [`server.js`](./ser
 
 ```mermaid
 flowchart TB
-    Request[Requête HTTP<br/>Authorization: Bearer token] --> Server[server.js<br/>CORS, JSON, route /api/...]
+    Request[Requête HTTP<br/>Authorization: Bearer token] --> Server[app.js<br/>CORS, JSON, route /api/...]
     Server --> Protected{Route protégée ?}
     Protected -->|Non| Controller[Contrôleur]
     Protected -->|Oui| Auth{auth.js<br/>JWT valide et non révoqué ?}
@@ -231,6 +232,15 @@ Toutes les routes sont préfixées par `/api`. « Authentifié » signifie qu'un
 
 Le corps de `POST /api/resultat` attend `studentId`, `subjectId`, `note1` et `note2`. Un seul résultat est autorisé par élève et matière.
 
+### API des résultats
+
+- `POST /api/resultat` attend deux identifiants MongoDB et deux notes numériques entre 0 et 20. La matière doit être associée à la classe de l'élève. La réponse 201 contient `{ success: true, result }` ; un doublon renvoie 409.
+- `PUT /api/resultat/:id` accepte `note1`, `note2` ou les deux et recalcule la moyenne ; `DELETE /api/resultat/:id` supprime le résultat.
+- `GET /api/resultat/eleve/:studentId` renvoie `{ success, student, results, moyenneGenerale }` ; `GET /api/resultat/classe/:classId` renvoie `{ success, classe, students }`, chaque entrée contenant son élève, ses résultats et sa moyenne.
+- La moyenne par matière est `(note1 + note2) / 2` ; la moyenne générale est pondérée par les coefficients des matières et vaut 0 si aucun résultat ne contribue au calcul. Les moyennes sont arrondies à deux décimales.
+
+La lecture d'un élève est réservée à l'administrateur, à cet élève et à son parent. La lecture par classe et les écritures sont réservées aux administrateurs.
+
 ### Vue synthétique des accès
 
 ```mermaid
@@ -263,32 +273,26 @@ flowchart LR
     end
 ```
 
-Les routes de lecture parent, élève et absence vérifient l'appartenance de la ressource au parent ou à l'élève connecté. Les opérations de gestion des associations et des absences sont réservées aux administrateurs.
+Les routes de lecture parent, élève, absence et résultat individuel vérifient l'appartenance de la ressource au parent ou à l'élève connecté. Les opérations de gestion des associations et des absences sont réservées aux administrateurs. Les lectures des emplois du temps sont accessibles à tout utilisateur authentifié, sans contrôle de classe.
 
 ## 7. Configuration et lancement
 
-Depuis ce dossier, installer les dépendances puis définir les variables d'environnement dans un fichier `.env` :
+Depuis ce dossier, installez les dépendances avec `npm ci`. Si aucun fichier
+`.env` n'existe, créez-en un à partir de [`.env.example`](./.env.example) sans
+écraser une configuration existante. `MONGO_URI` et `JWT_SECRET` sont requis ;
+le serveur refuse de démarrer sans `JWT_SECRET`. Générez un secret distinct et
+aléatoire avec `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`.
 
-```env
-MONGO_URI=mongodb://localhost:27017/school-management
-JWT_SECRET=remplacer_par_une_cle_longue_et_aleatoire
-PORT=5000
-NODE_ENV=development
-```
-
-Variables MongoDB optionnelles :
-
-```env
-MONGO_AUTO_INDEX=true
-MONGO_BUFFER_COMMANDS=true
-```
+Variables optionnelles : `PORT` (5000), `NODE_ENV`, `MONGO_AUTO_INDEX`
+(`false`), `MONGO_BUFFER_COMMANDS` (`true`), `BCRYPT_ROUNDS` (10) et
+`UPLOADS_DIR` (dossier `uploads/` du backend par défaut).
 
 `MONGO_AUTO_INDEX` est désactivé par défaut. Avant d'utiliser l'API des résultats sur une base existante, vérifiez l'absence de doublons élève/matière, puis créez l'index unique défini dans `models/Resultat.js` (ou activez `MONGO_AUTO_INDEX=true`). L'API rejette aussi les doublons déjà présents.
 
 Commandes :
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
@@ -324,6 +328,13 @@ Le script est réexécutable (pas de doublons). Les comptes et mots de passe son
 | `npm run test:unit` / `npm run test:integration` / `npm run test:coverage` | Tests unitaires, tests d'intégration, couverture. |
 | `postman/` | Collection et environnement Postman à importer pour tester à la main ou lancer avec le Runner. Le dossier 8 (emploi du temps) demande une image et est à exclure du Runner. |
 
+Les tests neutralisent `dotenv` et utilisent un répertoire temporaire pour les
+téléversements. MongoDB 8.2.6 peut être téléchargé au premier lancement. Le
+rapport de couverture est dans `coverage/` ; les seuils de 80 % s'appliquent
+globalement et à chacun des quatre répertoires configurés dans
+[`jest.config.js`](./jest.config.js). La [CI](../.github/workflows/ci.yml)
+exécute les tests sur push et pull request et publie le rapport en artefact.
+
 Exécution de la collection en ligne de commande (serveur lancé) :
 
 ```bash
@@ -337,4 +348,4 @@ npx newman run postman/School-Management-System.postman_collection.json -e postm
 | 1 | Révocation des jetons | La liste expire les jetons correctement, mais reste locale au processus ; un stockage partagé est nécessaire pour plusieurs instances et pour conserver les révocations après redémarrage. |
 | 2 | Opérations multi-documents | Les mises à jour liées parent-élève et classe-élève touchent plusieurs documents sans transaction. Utiliser une base MongoDB configurée en replica set et des transactions, ou une stratégie de compensation, avant de dépendre d'une atomicité stricte. |
 | 3 | Déploiement d'une base existante | Contrôler les doublons avant de créer les index uniques et effectuer les migrations nécessaires avant le déploiement. L'index unique des résultats n'est pas créé automatiquement par défaut. |
-| 4 | Tests d'intégration | `npm test` couvre les règles métier et la disponibilité du endpoint de santé ; les parcours CRUD nécessitent encore des tests d'intégration sur une base MongoDB isolée. |
+| 4 | Anomalies connues | Deux comportements attendus sont décrits par `test.failing` ; les suites incluent désormais les parcours CRUD sur une base MongoDB isolée. Voir le [rapport final](./docs/rapport-bugs.md). |
