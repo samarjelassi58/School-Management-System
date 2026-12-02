@@ -113,3 +113,75 @@ exports.getMatiere = async (req, res) => {
     res.status(500).json({ message: "Erreur lors de la récupération", error });
   }
 };
+
+// ✏️ Modifier une matière (nom, coefficient, chargeHoraire)
+exports.updateMatiere = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { nom, coefficient, chargeHoraire } = req.body;
+
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ success: false, message: "ID matière invalide." });
+    }
+
+    const matiere = await Matiere.findById(id);
+    if (!matiere) {
+      return res.status(404).json({ success: false, message: "Matière non trouvée." });
+    }
+
+    // Au moins un champ doit être fourni
+    if (!nom && coefficient === undefined && chargeHoraire === undefined) {
+      return res.status(400).json({
+        success: false,
+        message: "Au moins un champ (nom, coefficient, chargeHoraire) est requis.",
+      });
+    }
+
+    // Validation du nom
+    if (nom !== undefined) {
+      if (typeof nom !== "string" || !nom.trim()) {
+        return res.status(400).json({ success: false, message: "Nom invalide." });
+      }
+      const nomTrimmed = nom.trim();
+      const existingMatiere = await Matiere.findOne({ nom: nomTrimmed, _id: { $ne: id } });
+      if (existingMatiere) {
+        return res.status(409).json({ success: false, message: "Cette matière existe déjà." });
+      }
+      matiere.nom = nomTrimmed;
+    }
+
+    // Validation du coefficient
+    if (coefficient !== undefined) {
+      const coefficientValue = Number(coefficient);
+      if (!Number.isFinite(coefficientValue) || coefficientValue <= 0) {
+        return res.status(400).json({ success: false, message: "Coefficient invalide." });
+      }
+      matiere.coefficient = coefficientValue;
+    }
+
+    // Validation de chargeHoraire
+    if (chargeHoraire !== undefined) {
+      if (chargeHoraire === null) {
+        matiere.chargeHoraire = undefined;
+      } else {
+        const chargeValue = Number(chargeHoraire);
+        if (!Number.isFinite(chargeValue) || chargeValue < 1 || chargeValue > 1000) {
+          return res.status(400).json({
+            success: false,
+            message: "Charge horaire doit être un nombre entre 1 et 1000.",
+          });
+        }
+        matiere.chargeHoraire = chargeValue;
+      }
+    }
+
+    await matiere.save();
+    res.status(200).json({ success: true, data: matiere });
+  } catch (error) {
+    console.error("Erreur modification matière :", error);
+    res.status(500).json({
+      success: false,
+      message: "Erreur lors de la modification de la matière.",
+    });
+  }
+};
