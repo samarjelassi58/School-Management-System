@@ -2,6 +2,51 @@ const mongoose = require("mongoose");
 const User = require("../models/User");
 const Message = require("../models/Message");
 
+exports.CreateAdminMessage = async (req, res) => {
+  try {
+    const { parentId, objet, contenu } = req.body;
+    const userId = req.user.id;
+
+    if (!parentId || !mongoose.Types.ObjectId.isValid(parentId)) {
+      return res.status(400).json({ success: false, message: "ID du parent invalide" });
+    }
+
+    if (!objet || objet.trim().length < 3 || objet.trim().length > 120) {
+      return res.status(400).json({ success: false, message: "L'objet doit contenir entre 3 et 120 caractères" });
+    }
+
+    if (!contenu || contenu.trim().length < 1 || contenu.trim().length > 2000) {
+      return res.status(400).json({ success: false, message: "Le contenu doit contenir entre 1 et 2000 caractères" });
+    }
+
+    const parentUser = await User.findById(parentId);
+    if (!parentUser) return res.status(404).json({ success: false, message: "Parent introuvable" });
+
+    if (parentUser.role !== "parent") {
+      return res.status(400).json({ success: false, message: "L'utilisateur doit être un parent" });
+    }
+
+    const message = new Message({
+      parent: parentId,
+      objet: objet.trim(),
+      echanges: [
+        {
+          auteur: userId,
+          role: "admin",
+          contenu: contenu.trim(),
+        },
+      ],
+    });
+
+    await message.save();
+    await message.populate("parent", "nom prenom role");
+    await message.populate("echanges.auteur", "nom prenom role");
+    res.status(201).json({ success: true, message });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
 exports.CreateMessage = async (req, res) => {
   try {
     const { objet, contenu } = req.body;
@@ -60,16 +105,21 @@ exports.ReplyMessage = async (req, res) => {
     const user = await User.findById(userId);
     if (!user) return res.status(404).json({ success: false, message: "Utilisateur introuvable" });
 
-    if (user.role !== "admin") {
-      return res.status(403).json({ success: false, message: "Seuls les administrateurs peuvent répondre" });
-    }
-
     const message = await Message.findById(messageId);
     if (!message) return res.status(404).json({ success: false, message: "Message introuvable" });
 
+    let userRole = null;
+    if (user.role === "admin") {
+      userRole = "admin";
+    } else if (user.role === "parent" && String(message.parent) === String(userId)) {
+      userRole = "parent";
+    } else {
+      return res.status(403).json({ success: false, message: "Accès non autorisé" });
+    }
+
     message.echanges.push({
       auteur: userId,
-      role: "admin",
+      role: userRole,
       contenu: contenu.trim(),
     });
 

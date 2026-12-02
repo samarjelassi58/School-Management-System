@@ -161,8 +161,9 @@ const ROUTES = [
   { method: "delete", template: "/api/annonce/:id", roles: ADMIN, owner: null, status: 200, url: (s, c) => `/api/annonce/${c.annonce._id}` },
 
   { method: "post", template: "/api/message", roles: ["parent"], owner: null, status: 201, url: () => "/api/message", body: () => ({ objet: "Test", contenu: "Test message" }) },
+  { method: "post", template: "/api/message/admin", roles: ADMIN, owner: null, status: 201, url: (s) => "/api/message/admin", body: (s) => ({ parentId: s.parent._id, objet: "Test admin", contenu: "Message admin" }) },
   { method: "get", template: "/api/message", roles: ["admin", "parent"], owner: null, status: 200, url: () => "/api/message" },
-  { method: "post", template: "/api/message/:messageId/reponse", roles: ADMIN, owner: null, status: 200, url: (s) => `/api/message/${s.messageParent._id}/reponse`, body: () => ({ contenu: "Réponse" }) },
+  { method: "post", template: "/api/message/:messageId/reponse", roles: ["admin", "parent"], owner: "parent", status: 200, url: (s) => `/api/message/${s.messageParent._id}/reponse`, body: () => ({ contenu: "Réponse" }) },
   { method: "patch", template: "/api/message/:messageId/lu", roles: ["parent"], owner: "parent", status: 200, url: (s) => `/api/message/${s.messageParent._id}/lu` },
 ];
 
@@ -198,7 +199,7 @@ async function creerCote(nom, admin) {
   const absence = await createAbsence({ ideleve: eleve._id, idmatiere: matiere._id });
   const emploi = await Emploi.create({ idClasse: classe._id, image: `uploads/${nom}.png`, date: new Date() });
   const Message = require("../../models/Message");
-  const messageParent = await Message.create({ parent: parent._id, objet: "Test", contenu: "Test message" });
+  const messageParent = await Message.create({ parent: parent._id, objet: "Test", echanges: [{ auteur: parent._id, role: "parent", contenu: "Test message" }] });
   return { classe, matiere, parent, eleve, resultat, absence, emploi, messageParent };
 }
 

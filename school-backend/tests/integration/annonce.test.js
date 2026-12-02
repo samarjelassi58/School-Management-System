@@ -152,15 +152,52 @@ describe("GET /api/annonce", () => {
     expect(hasGenerale).toBe(true);
   });
 
-  test("élève voit les annonces de sa classe", async () => {
-    const studentInClasse = await createStudent({ classe: classe._id });
-    const { token } = await createUserWithToken("eleve", studentInClasse);
+  test("élève ne voit pas l'annonce d'une autre classe", async () => {
+    const classeA = await createClasse();
+    const classeB = await createClasse();
+    const studentA = await createStudent({ classe: classeA._id });
+    const { token: tokenStudentA } = await createUserWithToken("eleve", studentA);
 
-    const response = await call("get", "/api/annonce", { token });
+    const annonceClasseB = await Annonce.create({
+      titre: "Annonce classe B",
+      contenu: "Contenu classe B",
+      auteur: admin._id,
+      classe: classeB._id,
+    });
+
+    const response = await call("get", "/api/annonce", { token: tokenStudentA });
 
     expect(response.status).toBe(200);
-    const hasClasseAnnonce = response.body.annonces.some((a) => String(a._id) === String(annonceClasse._id));
-    expect(hasClasseAnnonce).toBe(true);
+    const hasClasseB = response.body.annonces.some((a) => String(a._id) === String(annonceClasseB._id));
+    expect(hasClasseB).toBe(false);
+  });
+
+  test("élève voit l'annonce générale et celle de sa classe", async () => {
+    const classeA = await createClasse();
+    const studentA = await createStudent({ classe: classeA._id });
+    const { token: tokenStudentA } = await createUserWithToken("eleve", studentA);
+
+    const annonceGenerale = await Annonce.create({
+      titre: "Générale",
+      contenu: "Pour tous",
+      auteur: admin._id,
+      classe: null,
+    });
+
+    const annonceClasseA = await Annonce.create({
+      titre: "Classe A",
+      contenu: "Pour classe A",
+      auteur: admin._id,
+      classe: classeA._id,
+    });
+
+    const response = await call("get", "/api/annonce", { token: tokenStudentA });
+
+    expect(response.status).toBe(200);
+    const hasGenerale = response.body.annonces.some((a) => String(a._id) === String(annonceGenerale._id));
+    const hasClasseA = response.body.annonces.some((a) => String(a._id) === String(annonceClasseA._id));
+    expect(hasGenerale).toBe(true);
+    expect(hasClasseA).toBe(true);
   });
 
   test("parent voit les annonces générales et celles de ses enfants", async () => {

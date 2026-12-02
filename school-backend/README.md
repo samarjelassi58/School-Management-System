@@ -13,7 +13,7 @@ flowchart TB
 
     subgraph Backend[API REST Express]
         Server[app.js / server.js<br/>CORS, JSON, port 5000]
-        Routes[Routes<br/>10 modules sous /api]
+        Routes[Routes<br/>12 modules sous /api]
         Auth[auth.js<br/>JWT, routes protégées]
         Role[role.js<br/>Rôle requis si nécessaire]
         Controllers[Contrôleurs métier]
@@ -209,7 +209,7 @@ erDiagram
 
 Le mot de passe est exclu des requêtes Mongoose par défaut et n'est sélectionné explicitement que pour la connexion. Un middleware `pre("save")` sur le modèle `User` hache les mots de passe modifiés avant leur enregistrement, y compris pour les discriminateurs. Les notes sont sur 20 ; la moyenne d'une matière est la moyenne simple de `note1` et `note2`, puis la moyenne générale est pondérée par les coefficients des matières.
 
-Les `Matiere` disposent d'un champ optionnel `chargeHoraire` (entier de 1 à 1000 heures par trimestre) ; les matières existantes sans ce champ restent accessibles en lecture. Les `Message` lient un parent (créateur), un objet, un contenu, et optionnellement un auteur admin qui a répondu ; le parent peut les marquer comme lus. Les `Annonce` sont créées par un admin, avec un titre, un contenu, et une classe optionnelle (null = générale) ; elles sont filtrées à la lecture selon le rôle de l'utilisateur.
+Les `Matiere` disposent d'un champ optionnel `chargeHoraire` (entier de 1 à 1000 heures par trimestre) ; les matières existantes sans ce champ restent accessibles en lecture. Les `Message` sont des fils de communication entre un parent et l'administration : chaque fil contient un array d'échanges (parent + réponses admin), et le parent peut les marquer comme lus. Les `Annonce` sont créées par un admin, avec un titre, un contenu, et une classe optionnelle (null = générale) ; elles sont filtrées à la lecture selon le rôle de l'utilisateur.
 
 ## 6. Routes disponibles
 
@@ -263,20 +263,20 @@ Toutes les routes sont préfixées par `/api`. « Authentifié » signifie qu'un
 | `GET` | `/annonce` | Authentifié | Lister les annonces (filtrées par rôle) |
 | `DELETE` | `/annonce/:id` | Admin | Supprimer une annonce |
 | `POST` | `/message` | Parent | Envoyer un message à l'administration |
+| `POST` | `/message/admin` | Admin | Ouvrir un fil auprès d'un parent |
 | `GET` | `/message` | Admin, parent | Lister les messages (tous pour admin, les siens pour parent) |
-| `POST` | `/message/:messageId/reponse` | Admin | Répondre à un message |
+| `POST` | `/message/:messageId/reponse` | Admin, parent propriétaire du fil | Ajouter une réponse à un fil |
 | `PATCH` | `/message/:messageId/lu` | Parent | Marquer un message comme lu |
 
 ### API des annonces
 
 L'API des annonces permet à **l'administration** de communiquer des informations à l'école. Les annonces peuvent être générales (destinées à toute l'école) ou ciblées à une ou plusieurs classes.
 
-- `POST /api/annonce` crée une annonce. Le corps attend `{ titre, contenu, classe? }`. Le `titre` doit avoir 3 à 120 caractères, le `contenu` 1 à 2000. La classe est optionnelle (null = annonce générale). La réponse 201 contient `{ success: true, annonce }`. Seuls les admins peuvent créer (403 pour parent/élève). 400 si classe inexistante ou valeurs invalides.
+- `POST /api/annonce` crée une annonce. Le corps attend `{ titre, contenu, classe? }`. Le `titre` doit avoir 3 à 120 caractères, le `contenu` 1 à 2000. La classe est optionnelle (null = annonce générale). La réponse 201 contient `{ success: true, annonce }`. Seuls les admins peuvent créer (403 pour parent/élève). 400 si valeurs invalides, 404 si classe inexistante.
 - `GET /api/annonce` retourne les annonces filtrées selon le rôle connecté :
   - **Admin** : toutes les annonces, triées par date décroissante, limitées à 100
   - **Élève** : annonces générales (classe = null) + annonces de sa classe
   - **Parent** : annonces générales + annonces des classes de ses enfants
-  - 403 pour accès non autorisé
 - `DELETE /api/annonce/:id` supprime une annonce. Réponse 200 avec `{ success: true, message }`. 400 si ID invalide, 404 si inexistante. Seuls les admins (403 sinon).
 
 Les annonces ont les champs suivants :
@@ -289,15 +289,16 @@ Les annonces ont les champs suivants :
 
 ### API de la messagerie
 
-L'API de messagerie permet aux **parents** d'envoyer des messages à **l'administration** (par défaut, sans destinataire explicite). Un admin peut lire tous les messages et y répondre en ajoutant des échanges au fil.
+L'API de messagerie permet aux **parents** d'envoyer des messages à **l'administration**, et à l'**administration** d'ouvrir ou de continuer des fils. Chaque message est un fil contenant un array d'échanges (parent + réponses admin).
 
-- `POST /api/message` crée un message avec son premier échange du parent. Le corps attend `{ objet, contenu }`. L'`objet` doit avoir 3 à 120 caractères, le `contenu` 1 à 2000. La réponse 201 contient `{ success: true, message }` avec le message créé. Seuls les parents peuvent envoyer (403 pour élève/admin).
-- `GET /api/message` retourne tous les messages pour un admin ; pour un parent, retourne uniquement ses propres messages. Triés par date décroissante. 403 pour élève.
-- `POST /api/message/:messageId/reponse` ajoute un nouvel échange admin au fil du message. Le corps attend `{ contenu }` (1 à 2000 caractères). La réponse 200 contient `{ success: true, message }` avec le message mis à jour (nouvel échange admin ajouté au tableau). 403 si ce n'est pas un admin, 404 si le message n'existe pas.
-- `PATCH /api/message/:messageId/lu` marque un message comme lu. La réponse 200 contient `{ success: true, message }`. Seul le parent propriétaire du message peut effectuer cette action (403 sinon).
+- `POST /api/message` crée un fil initié par un parent. Le corps attend `{ objet, contenu }`. L'`objet` doit avoir 3 à 120 caractères, le `contenu` 1 à 2000. La réponse 201 contient `{ success: true, message }` avec le fil créé (premier échange : parent). Seuls les parents peuvent envoyer (403 pour élève/admin).
+- `POST /api/message/admin` ouvre un fil auprès d'un parent. Le corps attend `{ parentId, objet, contenu }`. Seuls les admins peuvent créer (403 pour parent/élève). La réponse 201 contient le fil créé (premier échange : admin). 400 si parentId invalide, 404 si parent inexistant.
+- `GET /api/message` retourne tous les messages pour un admin ; pour un parent, retourne uniquement ses propres fils. Triés par date décroissante. 403 pour élève.
+- `POST /api/message/:messageId/reponse` ajoute un nouvel échange à un fil. Le corps attend `{ contenu }` (1 à 2000 caractères). La réponse 200 contient `{ success: true, message }` avec le fil mis à jour. Les admins peuvent toujours répondre ; un parent ne peut répondre que sur son propre fil. 403 sinon, 404 si le fil n'existe pas.
+- `PATCH /api/message/:messageId/lu` marque un fil comme lu. La réponse 200 contient `{ success: true, message }`. Seul le parent propriétaire du fil peut effectuer cette action (403 sinon).
 
 Les messages ont la structure suivante :
-- `parent` : ObjectId du parent (créateur)
+- `parent` : ObjectId du parent propriétaire du fil
 - `objet` : chaîne de 3 à 120 caractères
 - `echanges` : array d'échanges, chacun contenant :
   - `auteur` : ObjectId de l'utilisateur (parent ou admin)
@@ -306,9 +307,9 @@ Les messages ont la structure suivante :
   - `date` : date et heure de l'échange (défaut : maintenant)
   - `_id` : ObjectId interne du sous-document (permis les opérations d'array)
 - `lu` : booléen (false par défaut, marque la lecture par le parent)
-- `createdAt` : date de création du message (date du premier échange)
+- `createdAt` : date de création du fil (date du premier échange)
 
-Les codes HTTP sont : 201 pour création, 200 pour succès, 400 pour validation, 401 pour authentification manquante, 403 pour accès non autorisé, 404 pour message inexistant, 500 pour erreur serveur.
+Les codes HTTP sont : 201 pour création, 200 pour succès, 400 pour validation, 401 pour authentification manquante, 403 pour accès non autorisé, 404 pour ressource inexistante, 500 pour erreur serveur.
 
 ### Vue synthétique des accès
 
@@ -549,7 +550,6 @@ flowchart TD
     
     Admin -->|POST /api/message/:id/reponse<br/>{ contenu }| Reply["Ajouter réponse admin<br/>200 success"]
     Reply -->|Mise à jour| DB2Update["Message<br/>echanges.push nouveau"]
-    DB2Update -->|Notifie| Parent
     
     Parent -->|PATCH /api/message/:id/lu| MarkRead["Marquer comme lu<br/>200 success"]
     MarkRead -->|Mise à jour| DB2Read["Message<br/>lu=true"]
