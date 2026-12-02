@@ -13,7 +13,7 @@ flowchart TB
 
     subgraph Backend[API REST Express]
         Server[app.js / server.js<br/>CORS, JSON, port 5000]
-        Routes[Routes<br/>9 modules sous /api]
+        Routes[Routes<br/>10 modules sous /api]
         Auth[auth.js<br/>JWT, routes protégées]
         Role[role.js<br/>Rôle requis si nécessaire]
         Controllers[Contrôleurs métier]
@@ -164,6 +164,13 @@ erDiagram
         number note2
         number moyenne
     }
+    Message {
+        ObjectId expéditeur
+        ObjectId destinataire
+        string contenu
+        boolean lu
+        date dateEnvoi
+    }
 
     User ||--o| Admin : "discriminateur"
     User ||--o| Parent : "discriminateur"
@@ -176,6 +183,8 @@ erDiagram
     Matiere ||--o{ Absence : "matiere"
     Student ||--o{ Resultat : "resultats"
     Matiere ||--o{ Resultat : "matiere"
+    User ||--o{ Message : "expéditeur"
+    User ||--o{ Message : "destinataire"
 ```
 
 `Admin`, `Parent` et `Student` sont des discriminateurs de `User` et partagent donc sa collection MongoDB. Les rôles utilisés sont `admin`, `parent` et `eleve`.
@@ -229,6 +238,12 @@ Toutes les routes sont préfixées par `/api`. « Authentifié » signifie qu'un
 | `PUT` | `/resultat/:id` | Admin | Modifier les notes d'un résultat |
 | `DELETE` | `/resultat/:id` | Admin | Supprimer un résultat |
 | `GET` | `/health` | Public | Vérifier que le serveur répond |
+| `POST` | `/message/send` | Authentifié | Envoyer un message |
+| `GET` | `/message/received` | Authentifié | Lister les messages reçus |
+| `GET` | `/message/sent` | Authentifié | Lister les messages envoyés |
+| `GET` | `/message/conversation/:userId` | Authentifié | Consulter une conversation |
+| `PATCH` | `/message/:messageId/mark-as-read` | Authentifié | Marquer un message comme lu |
+| `DELETE` | `/message/:messageId` | Authentifié | Supprimer un message |
 
 Le corps de `POST /api/resultat` attend `studentId`, `subjectId`, `note1` et `note2`. Un seul résultat est autorisé par élève et matière.
 
@@ -240,6 +255,27 @@ Le corps de `POST /api/resultat` attend `studentId`, `subjectId`, `note1` et `no
 - La moyenne par matière est `(note1 + note2) / 2` ; la moyenne générale est pondérée par les coefficients des matières et vaut 0 si aucun résultat ne contribue au calcul. Les moyennes sont arrondies à deux décimales.
 
 La lecture d'un élève est réservée à l'administrateur, à cet élève et à son parent. La lecture par classe et les écritures sont réservées aux administrateurs.
+
+### API de la messagerie
+
+L'API de messagerie permet aux utilisateurs authentifiés (admin, élève, parent) d'échanger des messages.
+
+- `POST /api/message/send` crée un message. Le corps attend `{ destinataireId, contenu }`. Le destinataire doit exister et être différent de l'expéditeur. La réponse 201 contient `{ success: true, message }` avec les détails du message créé.
+- `GET /api/message/received` retourne les messages reçus par l'utilisateur connecté, triés par date décroissante. Pagination optionnelle via `?page=1&limit=20`.
+- `GET /api/message/sent` retourne les messages envoyés par l'utilisateur connecté, triés par date décroissante. Pagination optionnelle.
+- `GET /api/message/conversation/:userId` récupère tous les messages échangés avec un utilisateur donné (à l'exclusion des autres), triés par ordre chronologique. Pagination optionnelle.
+- `PATCH /api/message/:messageId/mark-as-read` marque un message reçu comme lu. L'utilisateur ne peut marquer que ses propres messages reçus (destinataire).
+- `DELETE /api/message/:messageId` supprime un message. L'utilisateur ne peut supprimer que ses propres messages (en tant qu'expéditeur ou destinataire).
+
+Les messages ont les champs suivants :
+- `expéditeur` : ObjectId de l'utilisateur qui envoie
+- `destinataire` : ObjectId de l'utilisateur qui reçoit
+- `contenu` : chaîne de 1 à 10000 caractères
+- `lu` : booléen (false par défaut)
+- `dateEnvoi` : date de création du message
+- `createdAt`, `updatedAt` : horodatages Mongoose
+
+Les réponses 400 pour validation, 401 pour authentification manquante, 403 pour accès non autorisé, 404 pour destinataire ou message inexistant, et 500 pour erreur serveur.
 
 ### Vue synthétique des accès
 
