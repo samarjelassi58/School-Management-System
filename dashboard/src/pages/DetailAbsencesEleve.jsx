@@ -1,173 +1,118 @@
-import { useParams } from "react-router-dom";
-import { useEffect, useState } from "react";
-import { useDispatch, useSelector } from "react-redux";
-import {
-  getAbsencesParMatiereEleveAPI,
-  ajouterAbsence,
-} from "../redux/actions/absence.actions";
+import { useCallback, useEffect, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import { useDispatch } from "react-redux";
+import { ajouterAbsence, getAllAbsences, supprimerAbsence } from "../redux/actions/absence.actions";
 import { getMatieresParClasseAPI } from "../redux/actions/classe.actions";
 import Header from "../components/header/Header";
 
-export default function EleveAbsenceDetails() {
-  const { id: eleveId, idClasse } = useParams();
+export default function DetailAbsencesEleve() {
+  const { idEleve, idClasse } = useParams();
   const dispatch = useDispatch();
   const token = localStorage.getItem("token");
-
-  const { absencesParMatiere, loading, error } = useSelector((state) => state.absence);
-  const { matieresParClasse = [], loading: loadingMatieres } = useSelector((state) => state.classe);
-
+  const [matieres, setMatieres] = useState([]);
+  const [absences, setAbsences] = useState([]);
   const [form, setForm] = useState({ idmatiere: "", duree: "" });
+  const [loading, setLoading] = useState(true);
+  const [loaded, setLoaded] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
 
-  // Charger les matières de la classe
+  const load = useCallback(async () => {
+    const [subjects, records] = await Promise.all([
+      dispatch(getMatieresParClasseAPI(idClasse, token)),
+      dispatch(getAllAbsences(token)),
+    ]);
+    setMatieres(subjects);
+    setAbsences(records.filter((item) => item.ideleve?._id === idEleve));
+  }, [dispatch, idClasse, idEleve, token]);
+
   useEffect(() => {
-    if (idClasse && token) {
-      dispatch(getMatieresParClasseAPI(idClasse, token));
-    }
-  }, [idClasse, token, dispatch]);
+    let active = true;
+    setLoading(true);
+    setLoaded(false);
+    Promise.all([
+      dispatch(getMatieresParClasseAPI(idClasse, token)),
+      dispatch(getAllAbsences(token)),
+    ]).then(([subjects, records]) => {
+      if (active) {
+        setMatieres(subjects);
+        setAbsences(records.filter((item) => item.ideleve?._id === idEleve));
+        setLoaded(true);
+        setError("");
+      }
+    }).catch((err) => {
+      if (active) setError(err.response?.data?.message || err.message);
+    }).finally(() => {
+      if (active) setLoading(false);
+    });
+    return () => { active = false; };
+  }, [dispatch, idClasse, idEleve, token]);
 
-  // Charger les absences pour chaque matière
-  useEffect(() => {
-    if (eleveId && matieresParClasse.length > 0 && token) {
-      matieresParClasse.forEach((matiere) => {
-        dispatch(getAbsencesParMatiereEleveAPI(eleveId, matiere._id, token));
-      });
-    }
-  }, [eleveId, matieresParClasse, token, dispatch]);
-
-  const handleChange = (e) => {
-    setForm({ ...form, [e.target.name]: e.target.value });
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    if (!form.idmatiere || !form.duree) {
-      return alert("Tous les champs sont requis.");
-    }
-
+  const submit = async (event) => {
+    event.preventDefault();
+    setSaving(true);
+    setError("");
     try {
-      await dispatch(ajouterAbsence({ 
-        ideleve: eleveId, 
-        idmatiere: form.idmatiere, 
-        duree: form.duree 
-      }, token));
-      
-      // Recharger les absences pour la matière ajoutée
-      dispatch(getAbsencesParMatiereEleveAPI(eleveId, form.idmatiere, token));
+      await dispatch(ajouterAbsence({ ideleve: idEleve, idmatiere: form.idmatiere, duree: Number(form.duree) }, token));
       setForm({ idmatiere: "", duree: "" });
+      await load();
     } catch (err) {
-      console.error("Erreur lors de l'ajout de l'absence:", err);
+      setError(err.response?.data?.message || err.message);
+    } finally {
+      setSaving(false);
     }
   };
 
-  if (loading || loadingMatieres) return <p className="text-center">Chargement...</p>;
-  if (error) return <p className="text-center text-red-500">Erreur : {error}</p>;
+  const remove = async (id) => {
+    if (!window.confirm("Supprimer toutes les heures de cette absence ?")) return;
+    setSaving(true);
+    setError("");
+    try {
+      await dispatch(supprimerAbsence(id, token));
+      setAbsences((items) => items.filter((item) => item._id !== id));
+    } catch (err) {
+      setError(err.response?.data?.message || err.message);
+    } finally {
+      setSaving(false);
+    }
+  };
 
   return (
-    <div className="min-h-screen bg-white">
+    <div className="min-h-screen bg-[#f8faf6]">
       <Header />
-      <div className="max-w-3xl mx-auto p-4">
-        <h2 className="text-2xl font-bold mb-4">Absences par matière</h2>
-
-        {/* Formulaire d'ajout */}
-        <form onSubmit={handleSubmit} className="mb-6 space-y-3">
-          <div>
-            <label htmlFor="idmatiere" className="block font-medium">Matière</label>
-            <select
-              name="idmatiere"
-              value={form.idmatiere}
-              onChange={handleChange}
-              className="w-full border rounded px-3 py-2"
-              required
-            >
-              <option value="">Sélectionner une matière</option>
-              {matieresParClasse.map((matiere) => (
-                <option key={matiere._id} value={matiere._id}>
-                  {matiere.nom}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label htmlFor="duree" className="block font-medium">Durée (heures)</label>
-            <input
-              type="number"
-              name="duree"
-              value={form.duree}
-              onChange={handleChange}
-              className="w-full border rounded px-3 py-2"
-              placeholder="Durée"
-              min="0.5"
-              step="0.5"
-              required
-            />
-          </div>
-          <button
-            type="submit"
-            className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700"
-            disabled={loading}
-          >
-            {loading ? "En cours..." : "Ajouter une absence"}
-          </button>
-        </form>
-
-        {/* Liste des absences */}
-        <div className="mb-8">
-          <h3 className="text-xl font-semibold mb-4">Résumé des absences</h3>
-          {absencesParMatiere.length === 0 ? (
-            <p>Aucune absence enregistrée.</p>
-          ) : (
-            <ul className="space-y-2">
-              {absencesParMatiere
-                .filter(item => item.duree > 0)
-                .map((item) => (
-                  <li
-                    key={item.matiereId}
-                    className="p-3 border rounded-md shadow-sm flex justify-between items-center"
-                  >
-                    <div>
-                      <span className="font-medium">{item.nomMatiere}</span> :{" "}
-                      <span className="text-red-600">{item.duree} heures</span>
-                    </div>
-                  </li>
-                ))}
-            </ul>
+      <main className="mx-auto max-w-3xl p-4">
+        <Link to="/absences" className="text-[#216b58] underline">Retour aux absences</Link>
+        <section className="surface-card mt-4 p-6">
+          <h1 className="mb-4 text-2xl font-bold">Absences par matière</h1>
+          {error && <p className="state-error mb-4 p-3" role="alert">{error}</p>}
+          {loading ? <p className="state-neutral p-3" role="status">Chargement des absences...</p> : loaded && (
+            <>
+              <form onSubmit={submit} className="mb-6 space-y-3">
+                <label htmlFor="absence-matiere" className="block">Matière</label>
+                <select id="absence-matiere" className="field-control p-3" required value={form.idmatiere} onChange={(e) => setForm({ ...form, idmatiere: e.target.value })}>
+                  <option value="">Sélectionner une matière</option>
+                  {matieres.map((matiere) => <option key={matiere._id} value={matiere._id}>{matiere.nom}</option>)}
+                </select>
+                <label htmlFor="absence-duree" className="block">Durée (heures)</label>
+                <input id="absence-duree" className="field-control p-3" type="number" min="0.5" step="0.5" required value={form.duree} onChange={(e) => setForm({ ...form, duree: e.target.value })} />
+                <button className="button-primary px-4 py-3" disabled={saving} type="submit">{saving ? "En cours..." : "Ajouter une absence"}</button>
+              </form>
+              <h2 className="mb-3 text-lg font-semibold">Absences enregistrées</h2>
+              {absences.length === 0 ? <p className="state-neutral p-4">Aucune absence enregistrée.</p> : (
+                <ul className="space-y-2">
+                  {absences.map((absence) => (
+                    <li key={absence._id} className="state-neutral flex items-center justify-between gap-3 p-4">
+                      <span>{absence.idmatiere?.nom || "Matière indisponible"} : {absence.duree} h</span>
+                      <button type="button" disabled={saving} onClick={() => remove(absence._id)} className="text-[#8d3026] underline">Supprimer</button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {matieres.length === 0 && <p className="state-neutral mt-4 p-4">Aucune matière associée à cette classe.</p>}
+            </>
           )}
-        </div>
-
-        {/* Liste complète des matières */}
-        <div>
-          <h3 className="text-xl font-semibold mb-4">Matières de la classe</h3>
-          <table className="w-full table-auto border">
-            <thead>
-              <tr className="bg-gray-100">
-                <th className="border px-4 py-2">Matière</th>
-                <th className="border px-4 py-2">Coefficient</th>
-                <th className="border px-4 py-2">Heures d'absence</th>
-              </tr>
-            </thead>
-            <tbody>
-              {matieresParClasse.map((matiere) => {
-                const absence = absencesParMatiere.find(a => a.matiereId === matiere._id);
-                const dureeAbsence = absence ? absence.duree : 0;
-                
-                return (
-                  <tr key={matiere._id} className={dureeAbsence > 0 ? "bg-red-50" : ""}>
-                    <td className="border px-4 py-2">{matiere.nom}</td>
-                    <td className="border px-4 py-2 text-center">{matiere.coefficient}</td>
-                    <td className="border px-4 py-2 text-center">
-                      {dureeAbsence > 0 ? (
-                        <span className="text-red-600 font-medium">{dureeAbsence}h</span>
-                      ) : (
-                        <span className="text-green-600">0h</span>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </div>
+        </section>
+      </main>
     </div>
   );
 }

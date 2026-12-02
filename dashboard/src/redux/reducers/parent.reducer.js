@@ -102,7 +102,6 @@ export default function parentReducer(state = initialState, action) {
       return {
         ...state,
         loading: false,
-        enfants: [...state.enfants, action.payload],
       };
 
     // Gestion des erreurs

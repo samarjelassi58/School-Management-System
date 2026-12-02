@@ -18,9 +18,8 @@ const handleDelete = async (id) => {
     try {
       await dispatch(deleteEmploiAPI(id));
       await dispatch(getAllEmploisAPI()); // Rafraîchit après suppression
-      window.alert("Emploi supprimé avec succès !");
     } catch (err) {
-      window.alert("Erreur lors de la suppression.");
+      window.alert("Erreur lors de la suppression : " + (err.response?.data?.message || err.message));
     }
   }
 };
@@ -37,12 +36,12 @@ const handleDelete = async (id) => {
   ) || [];
 
   return (
-    <div className="min-h-screen bg-white">
+    <div className="min-h-screen bg-[#f8faf6]">
       <Header />
 
       <main className="max-w-6xl mx-auto p-4">
-        <div className="max-w-5xl mx-auto p-6 bg-white rounded-lg">
-          <h1 className="text-2xl font-bold mb-6 text-center text-blue-700">
+        <div className="surface-card max-w-5xl mx-auto p-6">
+          <h1 className="text-2xl font-bold mb-6 text-center text-[#233d39]">
             Gestion des emplois du temps
           </h1>
 
@@ -56,18 +55,18 @@ const handleDelete = async (id) => {
             />
             <button
               onClick={() => setShowModal(true)}
-              className="bg-blue-600 text-white px-6 py-2 rounded hover:bg-blue-700"
+              className="button-primary px-6 py-2"
             >
               Ajouter un emploi
             </button>
           </div>
 
           {loading ? (
-            <p className="text-gray-500">Chargement...</p>
+            <p className="state-neutral p-4" role="status">Chargement...</p>
           ) : error ? (
-            <p className="text-red-500">Erreur : {error}</p>
+            <p className="state-error p-4" role="alert">Erreur : {error}</p>
           ) : filteredEmplois.length === 0 ? (
-            <p className="text-gray-500">Aucun emploi trouvé pour cette classe.</p>
+            <p className="state-neutral p-4">Aucun emploi trouvé pour cette classe.</p>
           ) : (
             filteredEmplois.map((emploi) => (
               <div
@@ -105,7 +104,6 @@ const handleDelete = async (id) => {
     onSuccessAjout={async () => {
       await dispatch(getAllEmploisAPI()); // recharge la liste après ajout
       setShowModal(false);
-       window.alert("Emploi ajouté avec succès !");
     }}
   />
 )}

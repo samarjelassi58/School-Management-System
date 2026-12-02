@@ -13,7 +13,7 @@ flowchart TB
 
     subgraph Backend[API REST Express]
         Server[app.js / server.js<br/>CORS, JSON, port 5000]
-        Routes[Routes<br/>9 modules sous /api]
+        Routes[Routes<br/>10 modules sous /api]
         Auth[auth.js<br/>JWT, routes protégées]
         Role[role.js<br/>Rôle requis si nécessaire]
         Controllers[Contrôleurs métier]
@@ -164,6 +164,13 @@ erDiagram
         number note2
         number moyenne
     }
+    Message {
+        ObjectId expéditeur
+        ObjectId destinataire
+        string contenu
+        boolean lu
+        date dateEnvoi
+    }
 
     User ||--o| Admin : "discriminateur"
     User ||--o| Parent : "discriminateur"
@@ -176,6 +183,8 @@ erDiagram
     Matiere ||--o{ Absence : "matiere"
     Student ||--o{ Resultat : "resultats"
     Matiere ||--o{ Resultat : "matiere"
+    User ||--o{ Message : "expéditeur"
+    User ||--o{ Message : "destinataire"
 ```
 
 `Admin`, `Parent` et `Student` sont des discriminateurs de `User` et partagent donc sa collection MongoDB. Les rôles utilisés sont `admin`, `parent` et `eleve`.
@@ -229,17 +238,29 @@ Toutes les routes sont préfixées par `/api`. « Authentifié » signifie qu'un
 | `PUT` | `/resultat/:id` | Admin | Modifier les notes d'un résultat |
 | `DELETE` | `/resultat/:id` | Admin | Supprimer un résultat |
 | `GET` | `/health` | Public | Vérifier que le serveur répond |
+| `POST` | `/message` | Parent | Envoyer un message à l'administration |
+| `GET` | `/message` | Admin, parent | Lister les messages (tous pour admin, les siens pour parent) |
+| `POST` | `/message/:messageId/reponse` | Admin | Répondre à un message |
+| `PATCH` | `/message/:messageId/lu` | Parent | Marquer un message comme lu |
 
-Le corps de `POST /api/resultat` attend `studentId`, `subjectId`, `note1` et `note2`. Un seul résultat est autorisé par élève et matière.
+### API de la messagerie
 
-### API des résultats
+L'API de messagerie permet aux **parents** d'envoyer des messages à **l'administration** (par défaut, sans destinataire explicite). Un admin peut lire tous les messages et y répondre.
 
-- `POST /api/resultat` attend deux identifiants MongoDB et deux notes numériques entre 0 et 20. La matière doit être associée à la classe de l'élève. La réponse 201 contient `{ success: true, result }` ; un doublon renvoie 409.
-- `PUT /api/resultat/:id` accepte `note1`, `note2` ou les deux et recalcule la moyenne ; `DELETE /api/resultat/:id` supprime le résultat.
-- `GET /api/resultat/eleve/:studentId` renvoie `{ success, student, results, moyenneGenerale }` ; `GET /api/resultat/classe/:classId` renvoie `{ success, classe, students }`, chaque entrée contenant son élève, ses résultats et sa moyenne.
-- La moyenne par matière est `(note1 + note2) / 2` ; la moyenne générale est pondérée par les coefficients des matières et vaut 0 si aucun résultat ne contribue au calcul. Les moyennes sont arrondies à deux décimales.
+- `POST /api/message` crée un message. Le corps attend `{ objet, contenu }`. L'`objet` doit avoir 3 à 120 caractères, le `contenu` 1 à 2000. La réponse 201 contient `{ success: true, message }` avec le message créé. Seuls les parents peuvent envoyer (403 pour élève/admin).
+- `GET /api/message` retourne tous les messages pour un admin ; pour un parent, retourne uniquement ses propres messages. Triés par date décroissante. 403 pour élève.
+- `POST /api/message/:messageId/reponse` répond à un message. Le corps attend `{ contenu }` (1 à 2000 caractères). La réponse 200 contient `{ success: true, message }` avec le message mis à jour (auteur = admin, contenu remplacé). 400 si le message a déjà reçu une réponse, 403 si ce n'est pas un admin, 404 si le message n'existe pas.
+- `PATCH /api/message/:messageId/lu` marque un message comme lu. La réponse 200 contient `{ success: true, message }`. Seul le parent propriétaire du message peut effectuer cette action (403 sinon).
 
-La lecture d'un élève est réservée à l'administrateur, à cet élève et à son parent. La lecture par classe et les écritures sont réservées aux administrateurs.
+Les messages ont les champs suivants :
+- `parent` : ObjectId du parent (créateur)
+- `objet` : chaîne de 3 à 120 caractères
+- `contenu` : chaîne de 1 à 2000 caractères
+- `auteur` : ObjectId de l'admin qui a répondu (null jusqu'à la réponse)
+- `lu` : booléen (false par défaut)
+- `createdAt` : date de création du message
+
+Les codes HTTP sont : 201 pour création, 200 pour succès, 400 pour validation ou message déjà répondu, 401 pour authentification manquante, 403 pour accès non autorisé, 404 pour message inexistant, 500 pour erreur serveur.
 
 ### Vue synthétique des accès
 

@@ -45,7 +45,7 @@ export default function TableClasse() {
   };
 
   return (
-    <div className="bg-white">
+    <div className="surface-card">
       <main className="max-w-6xl mx-auto p-4">
         {/* Entries per page selection */}
         <div className="flex justify-between items-center mb-4 text-sm">
@@ -152,7 +152,7 @@ export default function TableClasse() {
             <button
               className="px-3 py-1 border rounded disabled:opacity-50"
               onClick={() => setCurrentPage(currentPage + 1)}
-              disabled={currentPage === totalPages}
+              disabled={currentPage >= totalPages}
             >
               Suivant
             </button>

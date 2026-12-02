@@ -49,13 +49,11 @@ export const ajouterEleveAPI = (data, token) => async (dispatch) => {
 
     dispatch({ type: ADD_STUDENT_SUCCESS, payload: res.data });
   } catch (err) {
-    if (err.response && err.response.status === 409) {
-      throw new Error("Login utilisé");
-    }
     dispatch({
       type: ADD_STUDENT_FAIL,
       payload: err.response?.data?.message || err.message,
     });
+    throw err;
   }
 };
 
@@ -92,6 +90,7 @@ export const deleteStudentAPI = (id, token) => {
         type: DELETE_STUDENT_FAIL,
         payload: err.response?.data?.message || err.message,
       });
+      throw err;
     }
   };
 };
@@ -114,5 +113,6 @@ export const updateStudentAPI = (studentId, data, token) => async (dispatch) => 
       type: UPDATE_STUDENT_FAIL,
       payload: err.response?.data?.message || err.message,
     });
+    throw err;
   }
 };

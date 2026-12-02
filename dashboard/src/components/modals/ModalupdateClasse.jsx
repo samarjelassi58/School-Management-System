@@ -27,7 +27,7 @@ const ModalUpdateClasse = ({ isOpen, onClose, parentData, token }) => {
       await dispatch(getClassesAPI(token));
       onClose();
     } catch (err) {
-      setError(err.message || "Erreur lors de la mise à jour");
+      setError(err.response?.data?.message || err.message || "Erreur lors de la mise à jour");
     }
     setLoading(false);
   };
@@ -36,7 +36,7 @@ const ModalUpdateClasse = ({ isOpen, onClose, parentData, token }) => {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/20 backdrop-blur-md">
-      <div className="bg-white rounded-xl shadow-2xl max-w-lg w-full p-6">
+      <div className="surface-card max-w-lg w-full p-6">
         <h3 className="text-xl font-bold mb-4">Modifier la classe</h3>
         {error && <p className="text-red-500 mb-4">{error}</p>}
         <form onSubmit={handleSubmit}>
@@ -66,7 +66,7 @@ const ModalUpdateClasse = ({ isOpen, onClose, parentData, token }) => {
             <button
               type="submit"
               disabled={loading}
-              className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
+              className="button-primary px-4 py-2"
             >
               {loading ? "Mise à jour..." : "Mettre à jour"}
             </button>

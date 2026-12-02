@@ -47,10 +47,11 @@ export const addEmploiAPI = (formData) => async (dispatch) => {
       config
     );
 
-    dispatch({ type: ADD_EMPLOI_SUCCESS, payload: response.data });
+    dispatch({ type: ADD_EMPLOI_SUCCESS, payload: response.data.emploi });
   } catch (error) {
     const errorMessage = error.response?.data?.message || error.message;
     dispatch({ type: ADD_EMPLOI_FAIL, payload: errorMessage });
+    throw error;
   }
 };
 
@@ -70,5 +71,6 @@ export const deleteEmploiAPI = (id) => async (dispatch) => {
   } catch (error) {
     const errorMessage = error.response?.data?.message || error.message;
     dispatch({ type: DELETE_EMPLOI_FAIL, payload: errorMessage });
+    throw error;
   }
 };

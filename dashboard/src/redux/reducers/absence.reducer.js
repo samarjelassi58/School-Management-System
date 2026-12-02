@@ -20,17 +20,20 @@ export const absenceReducer = (state = initialState, action) => {
       return {
         ...state,
         loading: true,
+        absencesParMatiere: state.eleveId === action.meta.eleveId ? state.absencesParMatiere : [],
+        eleveId: action.meta.eleveId,
         loadingMatieres: {
-          ...state.loadingMatieres,
+          ...(state.eleveId === action.meta.eleveId ? state.loadingMatieres : {}),
           [action.meta.matiereId]: true,
         },
         error: null,
       };
 
     case GET_ABSENCES_ELEVE_SUCCESS:
+      if (state.eleveId !== action.meta.eleveId) return state;
       return {
         ...state,
-        loading: false,
+        loading: Object.entries(state.loadingMatieres).some(([id, pending]) => id !== action.meta.matiereId && pending),
         loadingMatieres: {
           ...state.loadingMatieres,
           [action.payload.matiereId]: false,
@@ -48,23 +51,24 @@ export const absenceReducer = (state = initialState, action) => {
       return {
         ...state,
         loading: false,
-        absencesParMatiere: state.absencesParMatiere.map((absence) =>
-          absence.matiereId === action.payload.matiereId
-            ? { ...absence, duree: absence.duree + action.payload.duree }
-            : absence
-        ),
       };
 
     case GET_ABSENCES_ELEVE_FAIL:
+      if (state.eleveId !== action.meta.eleveId) return state;
+      return {
+        ...state,
+        loading: Object.entries(state.loadingMatieres).some(([id, pending]) => id !== action.meta.matiereId && pending),
+        error: action.payload,
+        loadingMatieres: {
+          ...state.loadingMatieres,
+          [action.meta.matiereId]: false,
+        },
+      };
     case ADD_ABSENCE_FAIL:
       return {
         ...state,
         loading: false,
         error: action.payload,
-        loadingMatieres: {
-          ...state.loadingMatieres,
-          [action.meta?.matiereId]: false,
-        },
       };
 
     default:
