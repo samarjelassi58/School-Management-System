@@ -154,14 +154,6 @@ const ROUTES = [
   },
   { method: "put", template: "/api/resultat/:id", roles: ADMIN, owner: null, status: 200, url: (s) => `/api/resultat/${s.resultat._id}`, body: () => ({ note1: 15 }) },
   { method: "delete", template: "/api/resultat/:id", roles: ADMIN, owner: null, status: 200, url: (s) => `/api/resultat/${s.resultat._id}` },
-
-  // Messagerie : testée exhaustivement dans message.test.js, déclarée ici pour la couverture dynamique
-  { method: "post", template: "/api/message/send", roles: TOUS, owner: null, status: 201, skip: true },
-  { method: "get", template: "/api/message/received", roles: TOUS, owner: null, status: 200, skip: true },
-  { method: "get", template: "/api/message/sent", roles: TOUS, owner: null, status: 200, skip: true },
-  { method: "get", template: "/api/message/conversation/:userId", roles: TOUS, owner: null, status: 200, skip: true },
-  { method: "patch", template: "/api/message/:messageId/mark-as-read", roles: TOUS, owner: null, status: 200, skip: true },
-  { method: "delete", template: "/api/message/:messageId", roles: TOUS, owner: null, status: 200, skip: true },
 ];
 
 // Routes volontairement publiques (aucun jeton requis)
@@ -243,11 +235,6 @@ afterEach(() => {
 const cotes = (route) => (route.owner ? ["A", "B"] : ["A"]);
 
 describe.each(ROUTES)("$method $template", (route) => {
-  if (route.skip) {
-    test.skip("skipped (tested in separate suite)", () => {});
-    return;
-  }
-
   test("401 sans jeton", async () => {
     const response = await envoyer(route, undefined, c.A, c);
 
