@@ -17,6 +17,14 @@ router.post(
   checkRole(["admin"]),
   matiereController.addMatiere
 );
+
+router.put(
+  "/:id/updatematiere",
+  auth,
+  checkRole(["admin"]),
+  matiereController.updateMatiere
+);
+
 router.delete(
   "/:id/deletematiere",
   auth,
