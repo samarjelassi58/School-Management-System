@@ -109,10 +109,12 @@ export const getMatieresParClasseAPI =
         type: GET_MATIERES_PAR_CLASSE_SUCCESS,
         payload: response.data.matieres,
       });
+      return response.data.matieres;
     } catch (error) {
       dispatch({
         type: GET_MATIERES_PAR_CLASSE_FAIL,
         payload: error.response?.data?.message || error.message,
       });
+      throw error;
     }
   };

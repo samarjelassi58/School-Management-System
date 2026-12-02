@@ -52,17 +52,17 @@ const handleSubmit = async (e) => {
 
     try {
       await dispatch(addEmploiAPI(formPayload)); // Assure-toi que cette action retourne une Promise
-      if (onSuccessAjout) onSuccessAjout(); // Appel du callback de succès
+      if (onSuccessAjout) await onSuccessAjout();
     } catch (error) {
-      window.alert("Erreur lors de l'ajout.");
+      window.alert("Erreur lors de l'ajout : " + (error.response?.data?.message || error.message));
     }
   }
 };
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/20 backdrop-blur-md">
-      <div className="bg-white p-6 rounded-lg shadow-lg w-[90%] max-w-md">
-        <h2 className="text-xl font-semibold mb-4 text-blue-600">Ajouter un emploi</h2>
+      <div className="surface-card p-6 w-[90%] max-w-md">
+        <h2 className="text-xl font-semibold mb-4">Ajouter un emploi</h2>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           {/* Classe */}
@@ -144,7 +144,7 @@ const handleSubmit = async (e) => {
             </button>
             <button
               type="submit"
-              className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700"
+              className="button-primary px-4 py-2"
             >
               Enregistrer
             </button>

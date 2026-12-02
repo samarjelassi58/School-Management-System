@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { getParentsAPI, deleteParentAPI } from "../../redux/actions/parent.actions";
+import { getStudentsAPI } from "../../redux/actions/student.actions";
 import ModalUpdateParent from "../modals/ModalUpdateParent";
 import ModalAddStudentToParent from "../modals/ModalAddStudentToParent"; // nouveau modal
 
@@ -16,7 +17,7 @@ function TableParent({
   const dispatch = useDispatch();
 
   const { parents, loading, error } = useSelector((state) => state.parent);
-const { students } = useSelector((state) => state.student);
+const { students, loading: studentsLoading, error: studentsError } = useSelector((state) => state.student);
 const enfantsDisponibles = students?.filter((student) => !student.parent) || [];
 
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -50,8 +51,6 @@ const enfantsDisponibles = students?.filter((student) => !student.parent) || [];
   useEffect(() => {
     if (token) {
       dispatch(getParentsAPI(token));
-      // Ajouter aussi un fetch pour enfants sans parent
-      dispatch({ type: "FETCH_ENFANTS_DISPONIBLES", payload: token });
     }
   }, [dispatch, token, refresh]);
 
@@ -60,8 +59,9 @@ const enfantsDisponibles = students?.filter((student) => !student.parent) || [];
       try {
         await dispatch(deleteParentAPI(id, token));
         dispatch(getParentsAPI(token));
+        dispatch(getStudentsAPI(token));
       } catch (err) {
-        alert("Erreur lors de la suppression.");
+        alert("Erreur lors de la suppression : " + (err.response?.data?.message || err.message));
       }
     }
   };
@@ -82,7 +82,7 @@ const enfantsDisponibles = students?.filter((student) => !student.parent) || [];
 
   return (
     <>
-      <div className="border rounded-lg overflow-hidden">
+      <div className="surface-card overflow-x-auto">
         <table className="w-full">
           <thead>
             <tr className="bg-gray-100 text-left">
@@ -121,7 +121,7 @@ const enfantsDisponibles = students?.filter((student) => !student.parent) || [];
                   </td>
 
                   <td className="p-3">
-                    {new Date(item.dateInscription || new Date()).toLocaleDateString()}
+                    {item.dateCreation ? new Date(item.dateCreation).toLocaleDateString("fr-FR") : "Non disponible"}
                   </td>
 
                   <td className="p-3">
@@ -154,6 +154,7 @@ const enfantsDisponibles = students?.filter((student) => !student.parent) || [];
                   <td className="p-3">
                     <button
                       onClick={() => openAddStudentModal(item)}
+                      disabled={studentsLoading || Boolean(studentsError)}
                       className="text-green-600 hover:text-green-800 text-sm underline"
                       title="Ajouter un élève"
                     >
@@ -186,6 +187,7 @@ const enfantsDisponibles = students?.filter((student) => !student.parent) || [];
           onSuccess={() => {
             closeAddStudentModal();
             dispatch(getParentsAPI(token)); // rafraîchir la liste des parents
+            dispatch(getStudentsAPI(token));
           }}
         />
       )}
@@ -227,7 +229,7 @@ const enfantsDisponibles = students?.filter((student) => !student.parent) || [];
           <button
             className="px-3 py-1 border rounded"
             onClick={() => setCurrentPage(currentPage + 1)}
-            disabled={currentPage === totalPages}
+            disabled={currentPage >= totalPages}
           >
             Suivant
           </button>

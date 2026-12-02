@@ -154,6 +154,11 @@ const ROUTES = [
   },
   { method: "put", template: "/api/resultat/:id", roles: ADMIN, owner: null, status: 200, url: (s) => `/api/resultat/${s.resultat._id}`, body: () => ({ note1: 15 }) },
   { method: "delete", template: "/api/resultat/:id", roles: ADMIN, owner: null, status: 200, url: (s) => `/api/resultat/${s.resultat._id}` },
+
+  { method: "post", template: "/api/message", roles: ["parent"], owner: null, status: 201, url: () => "/api/message", body: () => ({ objet: "Test", contenu: "Test message" }) },
+  { method: "get", template: "/api/message", roles: ["admin", "parent"], owner: null, status: 200, url: () => "/api/message" },
+  { method: "post", template: "/api/message/:messageId/reponse", roles: ADMIN, owner: null, status: 200, url: (s) => `/api/message/${s.messageParent._id}/reponse`, body: () => ({ contenu: "Réponse" }) },
+  { method: "patch", template: "/api/message/:messageId/lu", roles: ["parent"], owner: "parent", status: 200, url: (s) => `/api/message/${s.messageParent._id}/lu` },
 ];
 
 // Routes volontairement publiques (aucun jeton requis)
@@ -187,7 +192,9 @@ async function creerCote(nom) {
   const resultat = await createResultat({ ideleve: eleve._id, idmatiere: matiere._id });
   const absence = await createAbsence({ ideleve: eleve._id, idmatiere: matiere._id });
   const emploi = await Emploi.create({ idClasse: classe._id, image: `uploads/${nom}.png`, date: new Date() });
-  return { classe, matiere, parent, eleve, resultat, absence, emploi };
+  const Message = require("../../models/Message");
+  const messageParent = await Message.create({ parent: parent._id, objet: "Test", contenu: "Test message" });
+  return { classe, matiere, parent, eleve, resultat, absence, emploi, messageParent };
 }
 
 async function creerContexte() {
@@ -317,37 +324,58 @@ describe("routes publiques", () => {
 });
 
 describe("couverture de la matrice", () => {
-  const routeurs = {
-    "/api/auth": "auth",
-    "/api/admin": "admin",
-    "/api/parent": "parent",
-    "/api/student": "student",
-    "/api/classe": "classe",
-    "/api/emploi": "emploi",
-    "/api/matiere": "matiere",
-    "/api/absence": "absence",
-    "/api/resultat": "resultat",
-  };
+  // Charge dynamiquement tous les fichiers de routes depuis le dossier routes/
+  function chargerRoutesDeclarees() {
+    const routesDir = path.join(__dirname, "../../routes");
+    const fichiers = fs.readdirSync(routesDir).filter((f) => f.endsWith(".routes.js"));
+    
+    const routes = [];
+    for (const fichier of fichiers) {
+      const nomModule = fichier.replace(".routes.js", "");
+      const prefixe = `/api/${nomModule}`;
+      const router = require(`../../routes/${fichier}`);
+      
+      // Parcourt les couches du routeur pour extraire les chemins et méthodes
+      if (router.stack) {
+        for (const couche of router.stack) {
+          if (couche.route) {
+            for (const methode of Object.keys(couche.route.methods)) {
+              const chemin = couche.route.path === "/" ? "" : couche.route.path;
+              routes.push(`${methode} ${prefixe}${chemin}`);
+            }
+          }
+        }
+      }
+    }
+    return routes;
+  }
 
-  const routesDeclarees = Object.entries(routeurs).flatMap(([prefixe, nom]) =>
-    require(`../../routes/${nom}.routes`).stack
-      .filter((couche) => couche.route)
-      .flatMap((couche) =>
-        Object.keys(couche.route.methods).map((methode) => `${methode} ${prefixe}${couche.route.path === "/" ? "" : couche.route.path}`)
-      )
-  );
+  const routesDeclarees = chargerRoutesDeclarees();
   const routesDecrites = [...ROUTES, ...PUBLIQUES].map((route) => `${route.method} ${route.template}`);
 
   test("toute route déclarée dans routes/ figure dans la matrice", () => {
-    expect(routesDeclarees.filter((route) => !routesDecrites.includes(route))).toEqual([]);
+    const manquantes = routesDeclarees
+      .filter((route) => !routesDecrites.includes(route));
+    if (manquantes.length > 0) {
+      console.error("Routes manquantes de la matrice ROUTES:", manquantes);
+    }
+    expect(manquantes).toEqual([]);
   });
 
   test("toute route de la matrice existe réellement (hors /api/health, déclarée dans app.js)", () => {
     const attendues = routesDecrites.filter((route) => route !== "get /api/health");
-    expect(attendues.filter((route) => !routesDeclarees.includes(route))).toEqual([]);
+    const orphelines = attendues.filter((route) => !routesDeclarees.includes(route));
+    if (orphelines.length > 0) {
+      console.error("Routes décrites mais non trouvées:", orphelines);
+    }
+    expect(orphelines).toEqual([]);
   });
 
   test("aucune route n'est décrite deux fois", () => {
+    const doublets = routesDecrites.filter((r) => routesDecrites.indexOf(r) !== routesDecrites.lastIndexOf(r));
+    if (doublets.length > 0) {
+      console.error("Routes décrites plusieurs fois:", [...new Set(doublets)]);
+    }
     expect(new Set(routesDecrites).size).toBe(routesDecrites.length);
   });
 });

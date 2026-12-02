@@ -75,7 +75,7 @@ const ModalAjoutEleve = ({ show, onClose, onSuccess }) => {
 
   return (
     <div className="fixed inset-0 flex items-center justify-center p-4 z-50 bg-black/20">
-      <div className="bg-white rounded-lg shadow-md w-full max-w-md border border-gray-200 relative">
+      <div className="surface-card w-full max-w-md relative">
         <button
           onClick={onClose}
           className="absolute top-2 right-2 text-gray-500 hover:text-gray-700"
@@ -161,7 +161,7 @@ const ModalAjoutEleve = ({ show, onClose, onSuccess }) => {
               </button>
               <button
                 type="submit"
-                className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
+                className="button-primary px-4 py-2"
               >
                 Ajouter
               </button>

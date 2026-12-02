@@ -7,6 +7,7 @@ const Classe = require("../../models/Classe");
 const Matiere = require("../../models/Matiere");
 const Resultat = require("../../models/Resultat");
 const Absence = require("../../models/Absence");
+const Message = require("../../models/Message");
 const { calculateSubjectAverage } = require("../../utils/results");
 
 const DEFAULT_PASSWORD = "MotDePasse123!";
@@ -83,6 +84,17 @@ async function createAbsence(overrides = {}) {
   return Absence.create({ ideleve, idmatiere, duree: 2, ...overrides });
 }
 
+async function createMessage(overrides = {}) {
+  const expéditeur = overrides.expéditeur || (await createAdmin())._id;
+  const destinataire = overrides.destinataire || (await createStudent())._id;
+  return Message.create({
+    expéditeur,
+    destinataire,
+    contenu: "Message de test",
+    ...overrides,
+  });
+}
+
 function tokenFor(user, options = {}) {
   return jwt.sign({ id: String(user._id), role: user.role }, process.env.JWT_SECRET, {
     expiresIn: "1d",
@@ -107,6 +119,7 @@ module.exports = {
   createMatiere,
   createResultat,
   createAbsence,
+  createMessage,
   tokenFor,
   createUserWithToken,
 };

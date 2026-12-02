@@ -10,6 +10,7 @@ require("../../models/Matiere");
 require("../../models/Resultat");
 require("../../models/Absence");
 require("../../models/Emploi");
+require("../../models/Message");
 
 beforeAll(connectTestDb);
 afterEach(clearTestDb);

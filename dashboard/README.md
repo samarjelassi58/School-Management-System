@@ -21,6 +21,12 @@ injoignable, la vérification peut être relancée ou la session locale fermée.
 Une déconnexion locale sans révocation serveur est signalée à l'utilisateur.
 Un jeton rejeté pendant la navigation entraîne une demande de reconnexion.
 
+Les pages scolaires permettent de gérer les élèves, parents et leurs
+associations, classes, matières et emplois du temps. Les absences sont
+regroupées par élève et matière ; leur suppression retire l'enregistrement
+complet. Les résultats d'un élève peuvent être consultés, ajoutés, modifiés
+ou supprimés. Les moyennes affichées proviennent du backend.
+
 ## Direction design et étapes
 
 Les interfaces web et mobile partagent une direction éducative douce et
