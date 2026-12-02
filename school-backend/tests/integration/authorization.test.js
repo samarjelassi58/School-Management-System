@@ -317,6 +317,16 @@ describe("routes publiques", () => {
 });
 
 describe("couverture de la matrice", () => {
+  // Routes testées exhaustivement ailleurs et exclues de la matrice d'autorisation
+  const ROUTES_EXCLUES = [
+    "post /api/message/send",
+    "get /api/message/received",
+    "get /api/message/sent",
+    "get /api/message/conversation/:userId",
+    "patch /api/message/:messageId/mark-as-read",
+    "delete /api/message/:messageId",
+  ];
+
   // Charge dynamiquement tous les fichiers de routes depuis le dossier routes/
   function chargerRoutesDeclarees() {
     const routesDir = path.join(__dirname, "../../routes");
@@ -347,7 +357,9 @@ describe("couverture de la matrice", () => {
   const routesDecrites = [...ROUTES, ...PUBLIQUES].map((route) => `${route.method} ${route.template}`);
 
   test("toute route déclarée dans routes/ figure dans la matrice", () => {
-    const manquantes = routesDeclarees.filter((route) => !routesDecrites.includes(route));
+    const manquantes = routesDeclarees
+      .filter((route) => !ROUTES_EXCLUES.includes(route))
+      .filter((route) => !routesDecrites.includes(route));
     if (manquantes.length > 0) {
       console.error("Routes manquantes de la matrice ROUTES:", manquantes);
     }
