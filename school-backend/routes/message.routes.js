@@ -3,16 +3,12 @@ const router = express.Router();
 const messageController = require("../controllers/message.controller");
 const auth = require("../middlewares/auth");
 
-router.post("/send", auth, messageController.SendMessage);
+router.post("/", auth, messageController.CreateMessage);
 
-router.get("/received", auth, messageController.GetReceivedMessages);
+router.post("/:messageId/reponse", auth, messageController.ReplyMessage);
 
-router.get("/sent", auth, messageController.GetSentMessages);
+router.get("/", auth, messageController.GetMessages);
 
-router.get("/conversation/:userId", auth, messageController.GetConversation);
-
-router.patch("/:messageId/mark-as-read", auth, messageController.MarkAsRead);
-
-router.delete("/:messageId", auth, messageController.DeleteMessage);
+router.patch("/:messageId/lu", auth, messageController.MarkAsRead);
 
 module.exports = router;

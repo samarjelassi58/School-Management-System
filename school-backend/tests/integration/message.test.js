@@ -1,390 +1,285 @@
 const { call, newId, INVALID_ID } = require("../helpers/http");
 const Message = require("../../models/Message");
-const {
-  createAdmin,
-  createStudent,
-  createUserWithToken,
-  createMessage,
-} = require("../factories");
+const { createUserWithToken } = require("../factories");
 
-let adminToken, studentToken;
-let admin, student, anotherStudent;
+let adminToken, parentToken, studentToken;
+let admin, parent, student;
 
 beforeEach(async () => {
   ({ user: admin, token: adminToken } = await createUserWithToken("admin"));
+  ({ user: parent, token: parentToken } = await createUserWithToken("parent"));
   ({ user: student, token: studentToken } = await createUserWithToken("eleve"));
-  anotherStudent = await createStudent();
 });
 
-describe("POST /api/message/send", () => {
-  test("cas nominal : crée et envoie un message", async () => {
-    const response = await call("post", "/api/message/send", {
-      token: adminToken,
+describe("POST /api/message", () => {
+  test("cas nominal : parent crée un message", async () => {
+    const response = await call("post", "/api/message", {
+      token: parentToken,
       body: {
-        destinataireId: String(student._id),
-        contenu: "Ceci est un message de test.",
+        objet: "Demande de réunion",
+        contenu: "Je souhaiterais prendre rendez-vous pour discuter du bulletin.",
       },
     });
 
     expect(response.status).toBe(201);
     expect(response.body.success).toBe(true);
-    expect(response.body.message.contenu).toBe("Ceci est un message de test.");
+    expect(response.body.message.objet).toBe("Demande de réunion");
+    expect(response.body.message.parent._id).toBe(parent._id.toString());
+    expect(response.body.message.auteur).toBeNull();
     expect(response.body.message.lu).toBe(false);
-    expect(String(response.body.message.expéditeur._id)).toBe(String(admin._id));
-    expect(String(response.body.message.destinataire._id)).toBe(String(student._id));
   });
 
-  test("400 : contenu manquant", async () => {
-    const response = await call("post", "/api/message/send", {
-      token: adminToken,
-      body: { destinataireId: String(student._id), contenu: "" },
-    });
-
-    expect(response.status).toBe(400);
-    expect(response.body.success).toBe(false);
-  });
-
-  test("400 : contenu non fourni", async () => {
-    const response = await call("post", "/api/message/send", {
-      token: adminToken,
-      body: { destinataireId: String(student._id) },
+  test("400 : objet trop court", async () => {
+    const response = await call("post", "/api/message", {
+      token: parentToken,
+      body: { objet: "ab", contenu: "Contenu valide" },
     });
 
     expect(response.status).toBe(400);
   });
 
-  test("400 : destinataireId invalide", async () => {
-    const response = await call("post", "/api/message/send", {
-      token: adminToken,
-      body: { destinataireId: INVALID_ID, contenu: "Test" },
+  test("400 : objet trop long", async () => {
+    const response = await call("post", "/api/message", {
+      token: parentToken,
+      body: { objet: "a".repeat(121), contenu: "Contenu valide" },
     });
 
     expect(response.status).toBe(400);
-    expect(response.body.message).toContain("ID destinataire");
   });
 
-  test("400 : ne peut pas envoyer à soi-même", async () => {
-    const response = await call("post", "/api/message/send", {
-      token: adminToken,
-      body: {
-        destinataireId: String(admin._id),
-        contenu: "Auto-message",
-      },
+  test("400 : contenu vide", async () => {
+    const response = await call("post", "/api/message", {
+      token: parentToken,
+      body: { objet: "Objet", contenu: "" },
     });
 
     expect(response.status).toBe(400);
-    expect(response.body.message).toContain("vous-même");
   });
 
-  test("404 : destinataire inexistant", async () => {
-    const response = await call("post", "/api/message/send", {
-      token: adminToken,
-      body: { destinataireId: newId(), contenu: "Test" },
+  test("400 : contenu trop long", async () => {
+    const response = await call("post", "/api/message", {
+      token: parentToken,
+      body: { objet: "Objet", contenu: "a".repeat(2001) },
     });
 
-    expect(response.status).toBe(404);
-    expect(response.body.message).toContain("destinataire n'existe pas");
+    expect(response.status).toBe(400);
   });
 
-  test("401 : sans authentification", async () => {
-    const response = await call("post", "/api/message/send", {
-      body: { destinataireId: String(student._id), contenu: "Test" },
+  test("403 : élève ne peut pas créer de message", async () => {
+    const response = await call("post", "/api/message", {
+      token: studentToken,
+      body: { objet: "Test", contenu: "Test" },
+    });
+
+    expect(response.status).toBe(403);
+  });
+
+  test("403 : admin ne peut pas créer de message", async () => {
+    const response = await call("post", "/api/message", {
+      token: adminToken,
+      body: { objet: "Test", contenu: "Test" },
+    });
+
+    expect(response.status).toBe(403);
+  });
+
+  test("401 : sans jeton", async () => {
+    const response = await call("post", "/api/message", {
+      body: { objet: "Test", contenu: "Test" },
     });
 
     expect(response.status).toBe(401);
   });
 });
 
-describe("GET /api/message/received", () => {
-  test("cas nominal : récupère les messages reçus", async () => {
-    await createMessage({
-      expéditeur: admin._id,
-      destinataire: student._id,
-      contenu: "Message 1",
-    });
-    await createMessage({
-      expéditeur: anotherStudent._id,
-      destinataire: student._id,
-      contenu: "Message 2",
-    });
-    await createMessage({
-      expéditeur: admin._id,
-      destinataire: anotherStudent._id,
-      contenu: "Message à quelqu'un d'autre",
-    });
+describe("GET /api/message", () => {
+  let msg1, msg2;
 
-    const response = await call("get", "/api/message/received", {
-      token: studentToken,
+  beforeEach(async () => {
+    msg1 = await Message.create({
+      parent: parent._id,
+      objet: "Message 1",
+      contenu: "Contenu 1",
+    });
+    msg2 = await Message.create({
+      parent: parent._id,
+      objet: "Message 2",
+      contenu: "Contenu 2",
+      auteur: admin._id,
+    });
+  });
+
+  test("cas nominal : parent voit ses messages", async () => {
+    const response = await call("get", "/api/message", {
+      token: parentToken,
     });
 
     expect(response.status).toBe(200);
     expect(response.body.success).toBe(true);
     expect(response.body.messages).toHaveLength(2);
-    expect(response.body.pagination.total).toBe(2);
-    expect(response.body.pagination.page).toBe(1);
   });
 
-  test("pagination fonctionne correctement", async () => {
-    for (let i = 0; i < 25; i++) {
-      await createMessage({
-        expéditeur: admin._id,
-        destinataire: student._id,
-        contenu: `Message ${i}`,
-      });
-    }
-
-    const response1 = await call("get", "/api/message/received?page=1&limit=10", {
-      token: studentToken,
+  test("cas nominal : admin voit tous les messages", async () => {
+    const response = await call("get", "/api/message", {
+      token: adminToken,
     });
-    const response2 = await call("get", "/api/message/received?page=2&limit=10", {
+
+    expect(response.status).toBe(200);
+    expect(response.body.success).toBe(true);
+    expect(response.body.messages.length).toBeGreaterThanOrEqual(2);
+  });
+
+  test("403 : élève ne peut pas lister", async () => {
+    const response = await call("get", "/api/message", {
       token: studentToken,
     });
 
-    expect(response1.body.messages).toHaveLength(10);
-    expect(response2.body.messages).toHaveLength(10);
-    expect(response1.body.pagination.total).toBe(25);
-    expect(response1.body.pagination.pages).toBe(3);
+    expect(response.status).toBe(403);
   });
 
-  test("401 : sans authentification", async () => {
-    const response = await call("get", "/api/message/received");
+  test("401 : sans jeton", async () => {
+    const response = await call("get", "/api/message");
 
     expect(response.status).toBe(401);
   });
 });
 
-describe("GET /api/message/sent", () => {
-  test("cas nominal : récupère les messages envoyés", async () => {
-    await createMessage({
-      expéditeur: admin._id,
-      destinataire: student._id,
-      contenu: "Message envoyé 1",
-    });
-    await createMessage({
-      expéditeur: admin._id,
-      destinataire: anotherStudent._id,
-      contenu: "Message envoyé 2",
-    });
-    await createMessage({
-      expéditeur: student._id,
-      destinataire: admin._id,
-      contenu: "Message de quelqu'un d'autre",
-    });
+describe("POST /api/message/:id/reponse", () => {
+  let msg;
 
-    const response = await call("get", "/api/message/sent", {
+  beforeEach(async () => {
+    msg = await Message.create({
+      parent: parent._id,
+      objet: "Question",
+      contenu: "Contenu",
+    });
+  });
+
+  test("cas nominal : admin répond", async () => {
+    const response = await call("post", `/api/message/${msg._id}/reponse`, {
       token: adminToken,
+      body: { contenu: "Voici la réponse de l'admin." },
     });
 
     expect(response.status).toBe(200);
     expect(response.body.success).toBe(true);
-    expect(response.body.messages).toHaveLength(2);
-    expect(response.body.pagination.total).toBe(2);
+    expect(response.body.message.auteur._id).toBe(admin._id.toString());
+    expect(response.body.message.contenu).toBe("Voici la réponse de l'admin.");
   });
 
-  test("401 : sans authentification", async () => {
-    const response = await call("get", "/api/message/sent");
-
-    expect(response.status).toBe(401);
-  });
-});
-
-describe("GET /api/message/conversation/:userId", () => {
-  test("cas nominal : récupère une conversation", async () => {
-    await createMessage({
-      expéditeur: admin._id,
-      destinataire: student._id,
-      contenu: "Message 1",
-    });
-    await createMessage({
-      expéditeur: student._id,
-      destinataire: admin._id,
-      contenu: "Réponse 1",
-    });
-    await createMessage({
-      expéditeur: anotherStudent._id,
-      destinataire: admin._id,
-      contenu: "Autre conversation",
-    });
-
-    const response = await call("get", `/api/message/conversation/${String(student._id)}`, {
+  test("400 : contenu invalide", async () => {
+    const response = await call("post", `/api/message/${msg._id}/reponse`, {
       token: adminToken,
-    });
-
-    expect(response.status).toBe(200);
-    expect(response.body.success).toBe(true);
-    expect(response.body.messages).toHaveLength(2);
-    expect(response.body.pagination.total).toBe(2);
-  });
-
-  test("400 : userId invalide", async () => {
-    const response = await call("get", `/api/message/conversation/${INVALID_ID}`, {
-      token: adminToken,
+      body: { contenu: "" },
     });
 
     expect(response.status).toBe(400);
   });
 
-  test("404 : utilisateur inexistant", async () => {
-    const response = await call("get", `/api/message/conversation/${newId()}`, {
+  test("400 : message déjà répondu", async () => {
+    await Message.updateOne({ _id: msg._id }, { auteur: admin._id });
+
+    const response = await call("post", `/api/message/${msg._id}/reponse`, {
       token: adminToken,
+      body: { contenu: "Deuxième réponse" },
+    });
+
+    expect(response.status).toBe(400);
+  });
+
+  test("403 : parent ne peut pas répondre", async () => {
+    const response = await call("post", `/api/message/${msg._id}/reponse`, {
+      token: parentToken,
+      body: { contenu: "Réponse" },
+    });
+
+    expect(response.status).toBe(403);
+  });
+
+  test("403 : élève ne peut pas répondre", async () => {
+    const response = await call("post", `/api/message/${msg._id}/reponse`, {
+      token: studentToken,
+      body: { contenu: "Réponse" },
+    });
+
+    expect(response.status).toBe(403);
+  });
+
+  test("404 : message inexistant", async () => {
+    const response = await call("post", `/api/message/${newId()}/reponse`, {
+      token: adminToken,
+      body: { contenu: "Réponse" },
     });
 
     expect(response.status).toBe(404);
   });
 
-  test("401 : sans authentification", async () => {
-    const response = await call("get", `/api/message/conversation/${String(student._id)}`);
+  test("401 : sans jeton", async () => {
+    const response = await call("post", `/api/message/${msg._id}/reponse`, {
+      body: { contenu: "Réponse" },
+    });
 
     expect(response.status).toBe(401);
   });
 });
 
-describe("PATCH /api/message/:messageId/mark-as-read", () => {
-  test("cas nominal : marque le message comme lu", async () => {
-    const message = await createMessage({
-      expéditeur: admin._id,
-      destinataire: student._id,
-      contenu: "Message à lire",
-      lu: false,
-    });
+describe("PATCH /api/message/:id/lu", () => {
+  let msg;
 
-    const response = await call(
-      "patch",
-      `/api/message/${String(message._id)}/mark-as-read`,
-      { token: studentToken }
-    );
+  beforeEach(async () => {
+    msg = await Message.create({
+      parent: parent._id,
+      objet: "Message",
+      contenu: "Contenu",
+    });
+  });
+
+  test("cas nominal : parent marque son message comme lu", async () => {
+    const response = await call("patch", `/api/message/${msg._id}/lu`, {
+      token: parentToken,
+    });
 
     expect(response.status).toBe(200);
     expect(response.body.success).toBe(true);
     expect(response.body.message.lu).toBe(true);
-
-    const updated = await Message.findById(message._id);
-    expect(updated.lu).toBe(true);
   });
 
-  test("400 : messageId invalide", async () => {
-    const response = await call(
-      "patch",
-      `/api/message/${INVALID_ID}/mark-as-read`,
-      { token: studentToken }
-    );
-
-    expect(response.status).toBe(400);
-  });
-
-  test("404 : message inexistant", async () => {
-    const response = await call(
-      "patch",
-      `/api/message/${newId()}/mark-as-read`,
-      { token: studentToken }
-    );
-
-    expect(response.status).toBe(404);
-  });
-
-  test("403 : ne peut marquer que ses propres messages reçus", async () => {
-    const message = await createMessage({
-      expéditeur: admin._id,
-      destinataire: student._id,
+  test("403 : admin ne peut pas marquer comme lu", async () => {
+    const response = await call("patch", `/api/message/${msg._id}/lu`, {
+      token: adminToken,
     });
-
-    const response = await call(
-      "patch",
-      `/api/message/${String(message._id)}/mark-as-read`,
-      { token: adminToken }
-    );
 
     expect(response.status).toBe(403);
   });
 
-  test("401 : sans authentification", async () => {
-    const message = await createMessage({
-      expéditeur: admin._id,
-      destinataire: student._id,
+  test("403 : parent ne peut pas marquer le message d'un autre comme lu", async () => {
+    const anotherParent = (await createUserWithToken("parent")).user;
+
+    const response = await call("patch", `/api/message/${msg._id}/lu`, {
+      token: (await createUserWithToken("parent")).token,
     });
 
-    const response = await call(
-      "patch",
-      `/api/message/${String(message._id)}/mark-as-read`
-    );
-
-    expect(response.status).toBe(401);
-  });
-});
-
-describe("DELETE /api/message/:messageId", () => {
-  test("cas nominal : supprime un message comme expéditeur", async () => {
-    const message = await createMessage({
-      expéditeur: admin._id,
-      destinataire: student._id,
-    });
-
-    const response = await call("delete", `/api/message/${String(message._id)}`, {
-      token: adminToken,
-    });
-
-    expect(response.status).toBe(200);
-    expect(response.body.success).toBe(true);
-
-    const deleted = await Message.findById(message._id);
-    expect(deleted).toBeNull();
+    expect(response.status).toBe(403);
   });
 
-  test("cas nominal : supprime un message comme destinataire", async () => {
-    const message = await createMessage({
-      expéditeur: admin._id,
-      destinataire: student._id,
-    });
-
-    const response = await call("delete", `/api/message/${String(message._id)}`, {
+  test("403 : élève ne peut pas marquer comme lu", async () => {
+    const response = await call("patch", `/api/message/${msg._id}/lu`, {
       token: studentToken,
     });
 
-    expect(response.status).toBe(200);
-    expect(response.body.success).toBe(true);
-
-    const deleted = await Message.findById(message._id);
-    expect(deleted).toBeNull();
-  });
-
-  test("400 : messageId invalide", async () => {
-    const response = await call("delete", `/api/message/${INVALID_ID}`, {
-      token: adminToken,
-    });
-
-    expect(response.status).toBe(400);
+    expect(response.status).toBe(403);
   });
 
   test("404 : message inexistant", async () => {
-    const response = await call("delete", `/api/message/${newId()}`, {
-      token: adminToken,
+    const response = await call("patch", `/api/message/${newId()}/lu`, {
+      token: parentToken,
     });
 
     expect(response.status).toBe(404);
   });
 
-  test("403 : ne peut supprimer que ses propres messages", async () => {
-    const message = await createMessage({
-      expéditeur: admin._id,
-      destinataire: student._id,
-    });
-    const thirdUser = await createStudent();
-    const thirdToken = (await require("../factories").createUserWithToken("eleve", {})).token;
-
-    const response = await call("delete", `/api/message/${String(message._id)}`, {
-      token: thirdToken,
-    });
-
-    expect(response.status).toBe(403);
-  });
-
-  test("401 : sans authentification", async () => {
-    const message = await createMessage({
-      expéditeur: admin._id,
-      destinataire: student._id,
-    });
-
-    const response = await call("delete", `/api/message/${String(message._id)}`);
+  test("401 : sans jeton", async () => {
+    const response = await call("patch", `/api/message/${msg._id}/lu`);
 
     expect(response.status).toBe(401);
   });

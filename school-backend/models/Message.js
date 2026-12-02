@@ -2,38 +2,40 @@ const mongoose = require("mongoose");
 
 const MessageSchema = new mongoose.Schema(
   {
-    expéditeur: {
+    parent: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
       required: true,
     },
-    destinataire: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "User",
+    objet: {
+      type: String,
       required: true,
+      trim: true,
+      minlength: 3,
+      maxlength: 120,
     },
     contenu: {
       type: String,
       required: true,
       trim: true,
       minlength: 1,
-      maxlength: 10000,
+      maxlength: 2000,
+    },
+    auteur: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
     },
     lu: {
       type: Boolean,
       default: false,
     },
-    dateEnvoi: {
+    createdAt: {
       type: Date,
       default: Date.now,
     },
   },
-  { timestamps: true }
+  { timestamps: false }
 );
-
-MessageSchema.methods.toJSON = function () {
-  const obj = this.toObject();
-  return obj;
-};
 
 module.exports = mongoose.model("Message", MessageSchema);

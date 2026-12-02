@@ -154,6 +154,11 @@ const ROUTES = [
   },
   { method: "put", template: "/api/resultat/:id", roles: ADMIN, owner: null, status: 200, url: (s) => `/api/resultat/${s.resultat._id}`, body: () => ({ note1: 15 }) },
   { method: "delete", template: "/api/resultat/:id", roles: ADMIN, owner: null, status: 200, url: (s) => `/api/resultat/${s.resultat._id}` },
+
+  { method: "post", template: "/api/message", roles: ["parent"], owner: null, status: 201, url: () => "/api/message", body: () => ({ objet: "Test", contenu: "Test message" }) },
+  { method: "get", template: "/api/message", roles: ["admin", "parent"], owner: null, status: 200, url: () => "/api/message" },
+  { method: "post", template: "/api/message/:messageId/reponse", roles: ADMIN, owner: null, status: 200, url: (s) => `/api/message/${s.messageParent._id}/reponse`, body: () => ({ contenu: "Réponse" }) },
+  { method: "patch", template: "/api/message/:messageId/lu", roles: ["parent"], owner: "parent", status: 200, url: (s) => `/api/message/${s.messageParent._id}/lu` },
 ];
 
 // Routes volontairement publiques (aucun jeton requis)
@@ -187,7 +192,9 @@ async function creerCote(nom) {
   const resultat = await createResultat({ ideleve: eleve._id, idmatiere: matiere._id });
   const absence = await createAbsence({ ideleve: eleve._id, idmatiere: matiere._id });
   const emploi = await Emploi.create({ idClasse: classe._id, image: `uploads/${nom}.png`, date: new Date() });
-  return { classe, matiere, parent, eleve, resultat, absence, emploi };
+  const Message = require("../../models/Message");
+  const messageParent = await Message.create({ parent: parent._id, objet: "Test", contenu: "Test message" });
+  return { classe, matiere, parent, eleve, resultat, absence, emploi, messageParent };
 }
 
 async function creerContexte() {
@@ -317,16 +324,6 @@ describe("routes publiques", () => {
 });
 
 describe("couverture de la matrice", () => {
-  // Routes testées exhaustivement ailleurs et exclues de la matrice d'autorisation
-  const ROUTES_EXCLUES = [
-    "post /api/message/send",
-    "get /api/message/received",
-    "get /api/message/sent",
-    "get /api/message/conversation/:userId",
-    "patch /api/message/:messageId/mark-as-read",
-    "delete /api/message/:messageId",
-  ];
-
   // Charge dynamiquement tous les fichiers de routes depuis le dossier routes/
   function chargerRoutesDeclarees() {
     const routesDir = path.join(__dirname, "../../routes");
@@ -358,7 +355,6 @@ describe("couverture de la matrice", () => {
 
   test("toute route déclarée dans routes/ figure dans la matrice", () => {
     const manquantes = routesDeclarees
-      .filter((route) => !ROUTES_EXCLUES.includes(route))
       .filter((route) => !routesDecrites.includes(route));
     if (manquantes.length > 0) {
       console.error("Routes manquantes de la matrice ROUTES:", manquantes);
