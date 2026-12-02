@@ -168,10 +168,15 @@ erDiagram
     Message {
         ObjectId parent
         string objet
-        string contenu
-        ObjectId auteur
+        Echange[] echanges
         boolean lu
         date createdAt
+    }
+    Echange {
+        ObjectId auteur
+        string role
+        string contenu
+        date date
     }
     Annonce {
         ObjectId auteur
@@ -193,7 +198,9 @@ erDiagram
     Matiere ||--o{ Absence : "matiere"
     Student ||--o{ Resultat : "resultats"
     Matiere ||--o{ Resultat : "matiere"
-    User ||--o{ Message : "parent / auteur"
+    User ||--o{ Message : "parent"
+    Message ||--o{ Echange : "echanges"
+    Echange }o--o| User : "auteur"
     User ||--o{ Annonce : "auteur"
     Classe ||--o{ Annonce : "classe"
 ```
@@ -282,22 +289,26 @@ Les annonces ont les champs suivants :
 
 ### API de la messagerie
 
-L'API de messagerie permet aux **parents** d'envoyer des messages à **l'administration** (par défaut, sans destinataire explicite). Un admin peut lire tous les messages et y répondre.
+L'API de messagerie permet aux **parents** d'envoyer des messages à **l'administration** (par défaut, sans destinataire explicite). Un admin peut lire tous les messages et y répondre en ajoutant des échanges au fil.
 
-- `POST /api/message` crée un message. Le corps attend `{ objet, contenu }`. L'`objet` doit avoir 3 à 120 caractères, le `contenu` 1 à 2000. La réponse 201 contient `{ success: true, message }` avec le message créé. Seuls les parents peuvent envoyer (403 pour élève/admin).
+- `POST /api/message` crée un message avec son premier échange du parent. Le corps attend `{ objet, contenu }`. L'`objet` doit avoir 3 à 120 caractères, le `contenu` 1 à 2000. La réponse 201 contient `{ success: true, message }` avec le message créé. Seuls les parents peuvent envoyer (403 pour élève/admin).
 - `GET /api/message` retourne tous les messages pour un admin ; pour un parent, retourne uniquement ses propres messages. Triés par date décroissante. 403 pour élève.
-- `POST /api/message/:messageId/reponse` répond à un message. Le corps attend `{ contenu }` (1 à 2000 caractères). La réponse 200 contient `{ success: true, message }` avec le message mis à jour (auteur = admin, contenu remplacé). 400 si le message a déjà reçu une réponse, 403 si ce n'est pas un admin, 404 si le message n'existe pas.
+- `POST /api/message/:messageId/reponse` ajoute un nouvel échange admin au fil du message. Le corps attend `{ contenu }` (1 à 2000 caractères). La réponse 200 contient `{ success: true, message }` avec le message mis à jour (nouvel échange admin ajouté au tableau). 403 si ce n'est pas un admin, 404 si le message n'existe pas.
 - `PATCH /api/message/:messageId/lu` marque un message comme lu. La réponse 200 contient `{ success: true, message }`. Seul le parent propriétaire du message peut effectuer cette action (403 sinon).
 
-Les messages ont les champs suivants :
+Les messages ont la structure suivante :
 - `parent` : ObjectId du parent (créateur)
 - `objet` : chaîne de 3 à 120 caractères
-- `contenu` : chaîne de 1 à 2000 caractères
-- `auteur` : ObjectId de l'admin qui a répondu (null jusqu'à la réponse)
-- `lu` : booléen (false par défaut)
-- `createdAt` : date de création du message
+- `echanges` : array d'échanges, chacun contenant :
+  - `auteur` : ObjectId de l'utilisateur (parent ou admin)
+  - `role` : chaîne « parent » ou « admin »
+  - `contenu` : chaîne de 1 à 2000 caractères
+  - `date` : date et heure de l'échange (défaut : maintenant)
+  - `_id` : ObjectId interne du sous-document (permis les opérations d'array)
+- `lu` : booléen (false par défaut, marque la lecture par le parent)
+- `createdAt` : date de création du message (date du premier échange)
 
-Les codes HTTP sont : 201 pour création, 200 pour succès, 400 pour validation ou message déjà répondu, 401 pour authentification manquante, 403 pour accès non autorisé, 404 pour message inexistant, 500 pour erreur serveur.
+Les codes HTTP sont : 201 pour création, 200 pour succès, 400 pour validation, 401 pour authentification manquante, 403 pour accès non autorisé, 404 pour message inexistant, 500 pour erreur serveur.
 
 ### Vue synthétique des accès
 
@@ -528,16 +539,16 @@ flowchart TD
     Dashboard["Dashboard web"]
     
     Parent -->|POST /api/message<br/>{ objet, contenu }| SendMsg["Envoyer message<br/>201 success"]
-    SendMsg -->|Stocké| DB2["Message<br/>parent, objet, contenu,<br/>auteur=null, lu=false,<br/>createdAt"]
+    SendMsg -->|Stocké| DB2["Message<br/>parent, objet,<br/>echanges[0] = premier échange,<br/>lu=false, createdAt"]
     
-    Admin -->|GET /api/message| ReadAll["Admin voit TOUS<br/>les messages"]
-    Parent -->|GET /api/message| ReadOwn["Parent voit<br/>SES messages seulement"]
+    Admin -->|GET /api/message| ReadAll["Admin voit TOUS<br/>les messages avec fils"]
+    Parent -->|GET /api/message| ReadOwn["Parent voit<br/>SES messages avec fils"]
     
     Dashboard -->|Affiche| ReadAll
     Mobile -->|Affiche| ReadOwn
     
-    Admin -->|POST /api/message/:id/reponse<br/>{ contenu }| Reply["Répondre<br/>200 success"]
-    Reply -->|Mise à jour| DB2Update["Message<br/>auteur=adminId,<br/>contenu=réponse"]
+    Admin -->|POST /api/message/:id/reponse<br/>{ contenu }| Reply["Ajouter réponse admin<br/>200 success"]
+    Reply -->|Mise à jour| DB2Update["Message<br/>echanges.push nouveau"]
     DB2Update -->|Notifie| Parent
     
     Parent -->|PATCH /api/message/:id/lu| MarkRead["Marquer comme lu<br/>200 success"]
@@ -607,7 +618,7 @@ flowchart LR
 | Données sensibles | Exclusion de `motDePasse` à la sérialisation des modèles et vérifications récursives des réponses. |
 | Contrat API | Traduction de messages et documentation des formats existants. Le changement de format des réponses a été annulé pour préserver les clients. Voir [api-consistency.md](./docs/api-consistency.md). |
 | Annonces | Modèle avec classe optionnelle, filtrage par rôle (admin/élève/parent), 3 routes CRUD. |
-| Messagerie | Parent → admin, réponse admin remplace contenu, marquage comme lu, 4 routes. |
+| Messagerie | Parent → admin en fil de discussion, chaque message contient un array d'échanges (parent + réponses admin), marquage comme lu, 4 routes. |
 | CI et couverture | Tests et seuils automatisés dans GitHub Actions ; ajout de cas d'erreur dans les contrôleurs. |
 | Hygiène et documentation | Variables documentées, fichiers générés ignorés et [rapport de bugs](./docs/rapport-bugs.md). |
 | Rapport des tests API | Commande dédiée produisant les résultats d'intégration en HTML, distincte du rapport de couverture. |

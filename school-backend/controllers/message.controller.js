@@ -25,11 +25,18 @@ exports.CreateMessage = async (req, res) => {
     const message = new Message({
       parent: userId,
       objet: objet.trim(),
-      contenu: contenu.trim(),
+      echanges: [
+        {
+          auteur: userId,
+          role: "parent",
+          contenu: contenu.trim(),
+        },
+      ],
     });
 
     await message.save();
     await message.populate("parent", "nom prenom role");
+    await message.populate("echanges.auteur", "nom prenom role");
     res.status(201).json({ success: true, message });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
@@ -60,15 +67,15 @@ exports.ReplyMessage = async (req, res) => {
     const message = await Message.findById(messageId);
     if (!message) return res.status(404).json({ success: false, message: "Message introuvable" });
 
-    if (message.auteur) {
-      return res.status(400).json({ success: false, message: "Ce message a déjà reçu une réponse" });
-    }
+    message.echanges.push({
+      auteur: userId,
+      role: "admin",
+      contenu: contenu.trim(),
+    });
 
-    message.auteur = userId;
-    message.contenu = contenu.trim();
     await message.save();
     await message.populate("parent", "nom prenom role");
-    await message.populate("auteur", "nom prenom role");
+    await message.populate("echanges.auteur", "nom prenom role");
 
     res.status(200).json({ success: true, message });
   } catch (error) {
@@ -92,7 +99,7 @@ exports.GetMessages = async (req, res) => {
 
     const messages = await Message.find(query)
       .populate("parent", "nom prenom role")
-      .populate("auteur", "nom prenom role")
+      .populate("echanges.auteur", "nom prenom role")
       .sort({ createdAt: -1 })
       .lean();
 
@@ -130,7 +137,7 @@ exports.MarkAsRead = async (req, res) => {
     message.lu = true;
     await message.save();
     await message.populate("parent", "nom prenom role");
-    await message.populate("auteur", "nom prenom role");
+    await message.populate("echanges.auteur", "nom prenom role");
 
     res.status(200).json({ success: true, message });
   } catch (error) {

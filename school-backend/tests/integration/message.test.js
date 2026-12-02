@@ -25,7 +25,9 @@ describe("POST /api/message", () => {
     expect(response.body.success).toBe(true);
     expect(response.body.message.objet).toBe("Demande de réunion");
     expect(response.body.message.parent._id).toBe(parent._id.toString());
-    expect(response.body.message.auteur).toBeNull();
+    expect(response.body.message.echanges).toHaveLength(1);
+    expect(response.body.message.echanges[0].role).toBe("parent");
+    expect(response.body.message.echanges[0].contenu).toBe("Je souhaiterais prendre rendez-vous pour discuter du bulletin.");
     expect(response.body.message.lu).toBe(false);
   });
 
@@ -99,13 +101,29 @@ describe("GET /api/message", () => {
     msg1 = await Message.create({
       parent: parent._id,
       objet: "Message 1",
-      contenu: "Contenu 1",
+      echanges: [
+        {
+          auteur: parent._id,
+          role: "parent",
+          contenu: "Contenu 1",
+        },
+      ],
     });
     msg2 = await Message.create({
       parent: parent._id,
       objet: "Message 2",
-      contenu: "Contenu 2",
-      auteur: admin._id,
+      echanges: [
+        {
+          auteur: parent._id,
+          role: "parent",
+          contenu: "Contenu 2",
+        },
+        {
+          auteur: admin._id,
+          role: "admin",
+          contenu: "Réponse admin",
+        },
+      ],
     });
   });
 
@@ -151,7 +169,13 @@ describe("POST /api/message/:id/reponse", () => {
     msg = await Message.create({
       parent: parent._id,
       objet: "Question",
-      contenu: "Contenu",
+      echanges: [
+        {
+          auteur: parent._id,
+          role: "parent",
+          contenu: "Contenu",
+        },
+      ],
     });
   });
 
@@ -163,25 +187,31 @@ describe("POST /api/message/:id/reponse", () => {
 
     expect(response.status).toBe(200);
     expect(response.body.success).toBe(true);
-    expect(response.body.message.auteur._id).toBe(admin._id.toString());
-    expect(response.body.message.contenu).toBe("Voici la réponse de l'admin.");
+    expect(response.body.message.echanges).toHaveLength(2);
+    expect(response.body.message.echanges[1].role).toBe("admin");
+    expect(response.body.message.echanges[1].contenu).toBe("Voici la réponse de l'admin.");
+    expect(response.body.message.echanges[1].auteur._id).toBe(admin._id.toString());
+  });
+
+  test("cas nominal : admin peut ajouter plusieurs réponses", async () => {
+    await call("post", `/api/message/${msg._id}/reponse`, {
+      token: adminToken,
+      body: { contenu: "Première réponse" },
+    });
+
+    const response = await call("post", `/api/message/${msg._id}/reponse`, {
+      token: adminToken,
+      body: { contenu: "Deuxième réponse" },
+    });
+
+    expect(response.status).toBe(200);
+    expect(response.body.message.echanges).toHaveLength(3);
   });
 
   test("400 : contenu invalide", async () => {
     const response = await call("post", `/api/message/${msg._id}/reponse`, {
       token: adminToken,
       body: { contenu: "" },
-    });
-
-    expect(response.status).toBe(400);
-  });
-
-  test("400 : message déjà répondu", async () => {
-    await Message.updateOne({ _id: msg._id }, { auteur: admin._id });
-
-    const response = await call("post", `/api/message/${msg._id}/reponse`, {
-      token: adminToken,
-      body: { contenu: "Deuxième réponse" },
     });
 
     expect(response.status).toBe(400);
@@ -214,6 +244,15 @@ describe("POST /api/message/:id/reponse", () => {
     expect(response.status).toBe(404);
   });
 
+  test("400 : id invalide", async () => {
+    const response = await call("post", `/api/message/${INVALID_ID}/reponse`, {
+      token: adminToken,
+      body: { contenu: "Réponse" },
+    });
+
+    expect(response.status).toBe(400);
+  });
+
   test("401 : sans jeton", async () => {
     const response = await call("post", `/api/message/${msg._id}/reponse`, {
       body: { contenu: "Réponse" },
@@ -230,7 +269,13 @@ describe("PATCH /api/message/:id/lu", () => {
     msg = await Message.create({
       parent: parent._id,
       objet: "Message",
-      contenu: "Contenu",
+      echanges: [
+        {
+          auteur: parent._id,
+          role: "parent",
+          contenu: "Contenu",
+        },
+      ],
     });
   });
 
@@ -276,6 +321,14 @@ describe("PATCH /api/message/:id/lu", () => {
     });
 
     expect(response.status).toBe(404);
+  });
+
+  test("400 : id invalide", async () => {
+    const response = await call("patch", `/api/message/${INVALID_ID}/lu`, {
+      token: parentToken,
+    });
+
+    expect(response.status).toBe(400);
   });
 
   test("401 : sans jeton", async () => {

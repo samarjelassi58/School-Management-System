@@ -1,5 +1,32 @@
 const mongoose = require("mongoose");
 
+const EchangeSchema = new mongoose.Schema(
+  {
+    auteur: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+    },
+    role: {
+      type: String,
+      enum: ["parent", "admin"],
+      required: true,
+    },
+    contenu: {
+      type: String,
+      required: true,
+      trim: true,
+      minlength: 1,
+      maxlength: 2000,
+    },
+    date: {
+      type: Date,
+      default: Date.now,
+    },
+  },
+  { _id: true }
+);
+
 const MessageSchema = new mongoose.Schema(
   {
     parent: {
@@ -14,18 +41,7 @@ const MessageSchema = new mongoose.Schema(
       minlength: 3,
       maxlength: 120,
     },
-    contenu: {
-      type: String,
-      required: true,
-      trim: true,
-      minlength: 1,
-      maxlength: 2000,
-    },
-    auteur: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "User",
-      default: null,
-    },
+    echanges: [EchangeSchema],
     lu: {
       type: Boolean,
       default: false,
