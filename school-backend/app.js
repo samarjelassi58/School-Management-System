@@ -17,6 +17,7 @@ const emploiRoutes = require("./routes/emploi.routes");
 const matiereRoutes = require("./routes/matiere.routes");
 const absenceRoutes = require("./routes/absence.routes");
 const resultatRoutes = require("./routes/resultat.routes");
+const messageRoutes = require("./routes/message.routes");
 
 const allowedOrigins = [
   "http://localhost:8081",
@@ -54,6 +55,7 @@ app.use("/api/emploi", emploiRoutes);
 app.use("/api/matiere", matiereRoutes);
 app.use("/api/absence", absenceRoutes);
 app.use("/api/resultat", resultatRoutes);
+app.use("/api/message", messageRoutes);
 
 app.use("/uploads", express.static(process.env.UPLOADS_DIR || path.join(__dirname, "uploads")));
 
