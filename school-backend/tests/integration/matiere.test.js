@@ -84,3 +84,110 @@ describe("DELETE /api/matiere/:id/deletematiere", () => {
     expect((await call("delete", `/api/matiere/${newId()}/deletematiere`, { token })).status).toBe(404);
   });
 });
+
+describe("PUT /api/matiere/:id/updatematiere", () => {
+  let matiere;
+  beforeEach(async () => {
+    matiere = await createMatiere();
+  });
+
+  test("cas nominal : modifie la charge horaire", async () => {
+    const response = await call("put", `/api/matiere/${matiere._id}/updatematiere`, {
+      token,
+      body: { chargeHoraire: 50 },
+    });
+
+    expect(response.status).toBe(200);
+    expect(response.body.success).toBe(true);
+    expect(response.body.data.chargeHoraire).toBe(50);
+  });
+
+  test("cas nominal : modifie le nom", async () => {
+    const response = await call("put", `/api/matiere/${matiere._id}/updatematiere`, {
+      token,
+      body: { nom: "Nouveau nom" },
+    });
+
+    expect(response.status).toBe(200);
+    expect(response.body.success).toBe(true);
+    expect(response.body.data.nom).toBe("Nouveau nom");
+  });
+
+  test("cas nominal : modifie le coefficient", async () => {
+    const response = await call("put", `/api/matiere/${matiere._id}/updatematiere`, {
+      token,
+      body: { coefficient: 4 },
+    });
+
+    expect(response.status).toBe(200);
+    expect(response.body.success).toBe(true);
+    expect(response.body.data.coefficient).toBe(4);
+  });
+
+  test("400 : charge horaire = 0", async () => {
+    const response = await call("put", `/api/matiere/${matiere._id}/updatematiere`, {
+      token,
+      body: { chargeHoraire: 0 },
+    });
+
+    expect(response.status).toBe(400);
+  });
+
+  test("400 : charge horaire > 1000", async () => {
+    const response = await call("put", `/api/matiere/${matiere._id}/updatematiere`, {
+      token,
+      body: { chargeHoraire: 5000 },
+    });
+
+    expect(response.status).toBe(400);
+  });
+
+  test("400 : corps vide", async () => {
+    const response = await call("put", `/api/matiere/${matiere._id}/updatematiere`, {
+      token,
+      body: {},
+    });
+
+    expect(response.status).toBe(400);
+  });
+
+  test("400 : id invalide", async () => {
+    const response = await call("put", `/api/matiere/${INVALID_ID}/updatematiere`, {
+      token,
+      body: { chargeHoraire: 50 },
+    });
+
+    expect(response.status).toBe(400);
+  });
+
+  test("404 : matière inexistante", async () => {
+    const response = await call("put", `/api/matiere/${newId()}/updatematiere`, {
+      token,
+      body: { chargeHoraire: 50 },
+    });
+
+    expect(response.status).toBe(404);
+  });
+
+  test("409 : nom en double", async () => {
+    const autre = await createMatiere();
+
+    const response = await call("put", `/api/matiere/${matiere._id}/updatematiere`, {
+      token,
+      body: { nom: autre.nom },
+    });
+
+    expect(response.status).toBe(409);
+  });
+
+  test("matière créée avant (sans chargeHoraire) reste lisible", async () => {
+    const ancien = await Matiere.create({ nom: "Ancienne", coefficient: 1 });
+
+    const response = await call("get", "/api/matiere/getmatieres", { token });
+
+    expect(response.status).toBe(200);
+    const found = response.body.find((m) => String(m._id) === String(ancien._id));
+    expect(found).toBeDefined();
+    expect(found.chargeHoraire).toBeUndefined();
+  });
+});

@@ -227,6 +227,7 @@ Toutes les routes sont préfixées par `/api`. « Authentifié » signifie qu'un
 | `DELETE` | `/emploi/deleteEmploi/:id` | Admin | Supprimer un emploi du temps |
 | `GET` | `/matiere/getmatieres` | Authentifié | Lister les matières |
 | `POST` | `/matiere/addmatiere` | Admin | Créer une matière |
+| `PUT` | `/matiere/:id/updatematiere` | Admin | Modifier une matière (nom, coefficient, chargeHoraire) |
 | `DELETE` | `/matiere/:id/deletematiere` | Admin | Supprimer une matière |
 | `POST` | `/absence/addabsence` | Admin | Ajouter ou cumuler une absence |
 | `GET` | `/absence/getabsences` | Admin | Lister les absences |
