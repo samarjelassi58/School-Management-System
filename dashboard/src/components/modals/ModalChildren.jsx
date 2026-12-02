@@ -38,7 +38,7 @@ const handleDelete = async (idEleve) => {
       await dispatch(deleteChildAssociationAPI(parentId, idEleve, token));
       setEnfants((prev) => prev.filter((enf) => enf._id !== idEleve));
     } catch (error) {
-      alert("Erreur lors de la dissociation.");
+      alert("Erreur lors de la dissociation : " + (error.response?.data?.message || error.message));
     }
   }
 };

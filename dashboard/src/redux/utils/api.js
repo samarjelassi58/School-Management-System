@@ -8,3 +8,4 @@ export const CLASSE_API = `${API_BASE_URL}/classe`;
 export const EMPLOI_API = `${API_BASE_URL}/emploi`;
 export const MATIERE_API = `${API_BASE_URL}/matiere`;
 export const ABSENCE_API = `${API_BASE_URL}/absence`;
+export const RESULTAT_API = `${API_BASE_URL}/resultat`;

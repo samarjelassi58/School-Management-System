@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import Header from "../components/header/Header";
 import TableEleve from "../components/tables/TableEleve";
@@ -14,8 +14,6 @@ function Eleves({ token }) {
   const [entriesPerPage, setEntriesPerPage] = useState(5);
   const [currentPage, setCurrentPage] = useState(1);
 
-  const isMounted = useRef(true);
-
   const handleAddSuccess = () => {
     const storedToken = token || localStorage.getItem("token");
     if (storedToken) {
@@ -24,14 +22,14 @@ function Eleves({ token }) {
   };
 
   return (
-    <div className="min-h-screen bg-white">
+    <div className="min-h-screen bg-[#f8faf6]">
       <Header />
       <main className="max-w-6xl mx-auto p-4">
         <div className="flex justify-between items-center mb-6">
-          <h1 className="text-2xl font-bold mb-6 text-center text-blue-700">Liste des élèves</h1>
+          <h1 className="text-2xl font-bold mb-6 text-center">Liste des élèves</h1>
           <button
             onClick={() => setShowModal(true)}
-            className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700"
+            className="button-primary px-4 py-2"
           >
             + Ajouter un élève
           </button>
@@ -58,7 +56,7 @@ function Eleves({ token }) {
             type="text"
             placeholder="Rechercher..."
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1); }}
             className="p-2 border rounded"
           />
         </div>
@@ -69,7 +67,7 @@ function Eleves({ token }) {
           error={error}
           entriesPerPage={entriesPerPage}
           currentPage={currentPage}
-          handleAddSuccess={handleAddSuccess}
+          setCurrentPage={setCurrentPage}
         />
 
         <div className="flex justify-between items-center mt-4 text-sm">

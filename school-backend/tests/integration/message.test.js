@@ -1,0 +1,286 @@
+const { call, newId, INVALID_ID } = require("../helpers/http");
+const Message = require("../../models/Message");
+const { createUserWithToken } = require("../factories");
+
+let adminToken, parentToken, studentToken;
+let admin, parent, student;
+
+beforeEach(async () => {
+  ({ user: admin, token: adminToken } = await createUserWithToken("admin"));
+  ({ user: parent, token: parentToken } = await createUserWithToken("parent"));
+  ({ user: student, token: studentToken } = await createUserWithToken("eleve"));
+});
+
+describe("POST /api/message", () => {
+  test("cas nominal : parent crée un message", async () => {
+    const response = await call("post", "/api/message", {
+      token: parentToken,
+      body: {
+        objet: "Demande de réunion",
+        contenu: "Je souhaiterais prendre rendez-vous pour discuter du bulletin.",
+      },
+    });
+
+    expect(response.status).toBe(201);
+    expect(response.body.success).toBe(true);
+    expect(response.body.message.objet).toBe("Demande de réunion");
+    expect(response.body.message.parent._id).toBe(parent._id.toString());
+    expect(response.body.message.auteur).toBeNull();
+    expect(response.body.message.lu).toBe(false);
+  });
+
+  test("400 : objet trop court", async () => {
+    const response = await call("post", "/api/message", {
+      token: parentToken,
+      body: { objet: "ab", contenu: "Contenu valide" },
+    });
+
+    expect(response.status).toBe(400);
+  });
+
+  test("400 : objet trop long", async () => {
+    const response = await call("post", "/api/message", {
+      token: parentToken,
+      body: { objet: "a".repeat(121), contenu: "Contenu valide" },
+    });
+
+    expect(response.status).toBe(400);
+  });
+
+  test("400 : contenu vide", async () => {
+    const response = await call("post", "/api/message", {
+      token: parentToken,
+      body: { objet: "Objet", contenu: "" },
+    });
+
+    expect(response.status).toBe(400);
+  });
+
+  test("400 : contenu trop long", async () => {
+    const response = await call("post", "/api/message", {
+      token: parentToken,
+      body: { objet: "Objet", contenu: "a".repeat(2001) },
+    });
+
+    expect(response.status).toBe(400);
+  });
+
+  test("403 : élève ne peut pas créer de message", async () => {
+    const response = await call("post", "/api/message", {
+      token: studentToken,
+      body: { objet: "Test", contenu: "Test" },
+    });
+
+    expect(response.status).toBe(403);
+  });
+
+  test("403 : admin ne peut pas créer de message", async () => {
+    const response = await call("post", "/api/message", {
+      token: adminToken,
+      body: { objet: "Test", contenu: "Test" },
+    });
+
+    expect(response.status).toBe(403);
+  });
+
+  test("401 : sans jeton", async () => {
+    const response = await call("post", "/api/message", {
+      body: { objet: "Test", contenu: "Test" },
+    });
+
+    expect(response.status).toBe(401);
+  });
+});
+
+describe("GET /api/message", () => {
+  let msg1, msg2;
+
+  beforeEach(async () => {
+    msg1 = await Message.create({
+      parent: parent._id,
+      objet: "Message 1",
+      contenu: "Contenu 1",
+    });
+    msg2 = await Message.create({
+      parent: parent._id,
+      objet: "Message 2",
+      contenu: "Contenu 2",
+      auteur: admin._id,
+    });
+  });
+
+  test("cas nominal : parent voit ses messages", async () => {
+    const response = await call("get", "/api/message", {
+      token: parentToken,
+    });
+
+    expect(response.status).toBe(200);
+    expect(response.body.success).toBe(true);
+    expect(response.body.messages).toHaveLength(2);
+  });
+
+  test("cas nominal : admin voit tous les messages", async () => {
+    const response = await call("get", "/api/message", {
+      token: adminToken,
+    });
+
+    expect(response.status).toBe(200);
+    expect(response.body.success).toBe(true);
+    expect(response.body.messages.length).toBeGreaterThanOrEqual(2);
+  });
+
+  test("403 : élève ne peut pas lister", async () => {
+    const response = await call("get", "/api/message", {
+      token: studentToken,
+    });
+
+    expect(response.status).toBe(403);
+  });
+
+  test("401 : sans jeton", async () => {
+    const response = await call("get", "/api/message");
+
+    expect(response.status).toBe(401);
+  });
+});
+
+describe("POST /api/message/:id/reponse", () => {
+  let msg;
+
+  beforeEach(async () => {
+    msg = await Message.create({
+      parent: parent._id,
+      objet: "Question",
+      contenu: "Contenu",
+    });
+  });
+
+  test("cas nominal : admin répond", async () => {
+    const response = await call("post", `/api/message/${msg._id}/reponse`, {
+      token: adminToken,
+      body: { contenu: "Voici la réponse de l'admin." },
+    });
+
+    expect(response.status).toBe(200);
+    expect(response.body.success).toBe(true);
+    expect(response.body.message.auteur._id).toBe(admin._id.toString());
+    expect(response.body.message.contenu).toBe("Voici la réponse de l'admin.");
+  });
+
+  test("400 : contenu invalide", async () => {
+    const response = await call("post", `/api/message/${msg._id}/reponse`, {
+      token: adminToken,
+      body: { contenu: "" },
+    });
+
+    expect(response.status).toBe(400);
+  });
+
+  test("400 : message déjà répondu", async () => {
+    await Message.updateOne({ _id: msg._id }, { auteur: admin._id });
+
+    const response = await call("post", `/api/message/${msg._id}/reponse`, {
+      token: adminToken,
+      body: { contenu: "Deuxième réponse" },
+    });
+
+    expect(response.status).toBe(400);
+  });
+
+  test("403 : parent ne peut pas répondre", async () => {
+    const response = await call("post", `/api/message/${msg._id}/reponse`, {
+      token: parentToken,
+      body: { contenu: "Réponse" },
+    });
+
+    expect(response.status).toBe(403);
+  });
+
+  test("403 : élève ne peut pas répondre", async () => {
+    const response = await call("post", `/api/message/${msg._id}/reponse`, {
+      token: studentToken,
+      body: { contenu: "Réponse" },
+    });
+
+    expect(response.status).toBe(403);
+  });
+
+  test("404 : message inexistant", async () => {
+    const response = await call("post", `/api/message/${newId()}/reponse`, {
+      token: adminToken,
+      body: { contenu: "Réponse" },
+    });
+
+    expect(response.status).toBe(404);
+  });
+
+  test("401 : sans jeton", async () => {
+    const response = await call("post", `/api/message/${msg._id}/reponse`, {
+      body: { contenu: "Réponse" },
+    });
+
+    expect(response.status).toBe(401);
+  });
+});
+
+describe("PATCH /api/message/:id/lu", () => {
+  let msg;
+
+  beforeEach(async () => {
+    msg = await Message.create({
+      parent: parent._id,
+      objet: "Message",
+      contenu: "Contenu",
+    });
+  });
+
+  test("cas nominal : parent marque son message comme lu", async () => {
+    const response = await call("patch", `/api/message/${msg._id}/lu`, {
+      token: parentToken,
+    });
+
+    expect(response.status).toBe(200);
+    expect(response.body.success).toBe(true);
+    expect(response.body.message.lu).toBe(true);
+  });
+
+  test("403 : admin ne peut pas marquer comme lu", async () => {
+    const response = await call("patch", `/api/message/${msg._id}/lu`, {
+      token: adminToken,
+    });
+
+    expect(response.status).toBe(403);
+  });
+
+  test("403 : parent ne peut pas marquer le message d'un autre comme lu", async () => {
+    const anotherParent = (await createUserWithToken("parent")).user;
+
+    const response = await call("patch", `/api/message/${msg._id}/lu`, {
+      token: (await createUserWithToken("parent")).token,
+    });
+
+    expect(response.status).toBe(403);
+  });
+
+  test("403 : élève ne peut pas marquer comme lu", async () => {
+    const response = await call("patch", `/api/message/${msg._id}/lu`, {
+      token: studentToken,
+    });
+
+    expect(response.status).toBe(403);
+  });
+
+  test("404 : message inexistant", async () => {
+    const response = await call("patch", `/api/message/${newId()}/lu`, {
+      token: parentToken,
+    });
+
+    expect(response.status).toBe(404);
+  });
+
+  test("401 : sans jeton", async () => {
+    const response = await call("patch", `/api/message/${msg._id}/lu`);
+
+    expect(response.status).toBe(401);
+  });
+});

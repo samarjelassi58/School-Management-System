@@ -48,7 +48,7 @@ const ModalUpdateStudent = ({ isOpen, onClose, studentData }) => {
     const errors = {};
 
     Object.keys(formData).forEach((key) => {
-      if (!formData[key]) errors[key] = "Ce champ est requis.";
+      if (key !== "motDePasse" && !formData[key]) errors[key] = "Ce champ est requis.";
     });
 
     if (Object.keys(errors).length > 0) {
@@ -62,7 +62,9 @@ const ModalUpdateStudent = ({ isOpen, onClose, studentData }) => {
       return;
     }
 
-    dispatch(updateStudentAPI(studentData._id, formData, storedToken))
+    const dataToSend = { ...formData };
+    if (!dataToSend.motDePasse) delete dataToSend.motDePasse;
+    dispatch(updateStudentAPI(studentData._id, dataToSend, storedToken))
       .then(() => {
         setFormErrors({});
         onClose();
@@ -80,7 +82,7 @@ const ModalUpdateStudent = ({ isOpen, onClose, studentData }) => {
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex justify-center items-center z-50">
-      <div className="bg-white p-6 rounded-lg w-full max-w-md shadow-md">
+      <div className="surface-card p-6 w-full max-w-md">
         <h2 className="text-xl font-semibold mb-4">Modifier l'Élève</h2>
 
         {error && <p className="text-red-500 mb-2">{error}</p>}
@@ -109,7 +111,7 @@ const ModalUpdateStudent = ({ isOpen, onClose, studentData }) => {
                 className={`w-full p-2 border rounded ${
                   formErrors[field] ? "border-red-500" : "border-gray-300"
                 }`}
-                required
+                required={field !== "motDePasse"}
               />
               {formErrors[field] && (
                 <p className="text-red-500 text-xs mt-1">{formErrors[field]}</p>
@@ -162,7 +164,7 @@ const ModalUpdateStudent = ({ isOpen, onClose, studentData }) => {
             </button>
             <button
               type="submit"
-              className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600"
+              className="button-primary px-4 py-2"
               disabled={loading}
             >
               {loading ? "En cours..." : "Mettre à jour"}

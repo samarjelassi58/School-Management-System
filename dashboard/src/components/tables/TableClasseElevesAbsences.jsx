@@ -15,14 +15,14 @@ export default function TableClasseElevesAbsences() {
     }
   }, [dispatch, storedToken]);
 
-  if (loading) return <div className="text-center text-gray-500">Chargement...</div>;
-  if (error) return <div className="text-center text-red-500">Erreur : {error}</div>;
-  if (classes.length === 0) return <div className="text-center text-gray-500">Aucune classe trouvée.</div>;
+  if (loading) return <div className="state-neutral p-4 text-center" role="status">Chargement...</div>;
+  if (error) return <div className="state-error p-4 text-center" role="alert">Erreur : {error}</div>;
+  if (classes.length === 0) return <div className="state-neutral p-4 text-center">Aucune classe trouvée.</div>;
 
   return (
     <div className="space-y-10">
       {classes.map((classe) => (
-        <div key={classe._id} className="border rounded-lg p-4 shadow-sm bg-white">
+        <div key={classe._id} className="surface-card p-4">
           <h2 className="text-xl font-semibold mb-2">{classe.nom}</h2>
 
           {classe.enfants && classe.enfants.length > 0 ? (
@@ -45,7 +45,7 @@ export default function TableClasseElevesAbsences() {
                       {/* ✅ 3. Lien vers la page des absences */}
                       <Link
                         to={`/absences/eleve/${eleve._id}/${classe._id}`}
-                        className="bg-blue-600 text-white px-3 py-1 rounded hover:bg-blue-700 text-sm"
+                        className="button-primary px-3 py-2 text-sm"
                       >
                         Voir absences
                       </Link>
