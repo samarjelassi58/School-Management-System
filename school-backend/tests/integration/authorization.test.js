@@ -156,6 +156,10 @@ const ROUTES = [
   { method: "put", template: "/api/resultat/:id", roles: ADMIN, owner: null, status: 200, url: (s) => `/api/resultat/${s.resultat._id}`, body: () => ({ note1: 15 }) },
   { method: "delete", template: "/api/resultat/:id", roles: ADMIN, owner: null, status: 200, url: (s) => `/api/resultat/${s.resultat._id}` },
 
+  { method: "post", template: "/api/annonce", roles: ADMIN, owner: null, status: 201, url: () => "/api/annonce", body: () => ({ titre: "Annonce test", contenu: "Contenu test" }) },
+  { method: "get", template: "/api/annonce", roles: TOUS, owner: null, status: 200, url: () => "/api/annonce" },
+  { method: "delete", template: "/api/annonce/:id", roles: ADMIN, owner: null, status: 200, url: (s, c) => `/api/annonce/${c.annonce._id}` },
+
   { method: "post", template: "/api/message", roles: ["parent"], owner: null, status: 201, url: () => "/api/message", body: () => ({ objet: "Test", contenu: "Test message" }) },
   { method: "get", template: "/api/message", roles: ["admin", "parent"], owner: null, status: 200, url: () => "/api/message" },
   { method: "post", template: "/api/message/:messageId/reponse", roles: ADMIN, owner: null, status: 200, url: (s) => `/api/message/${s.messageParent._id}/reponse`, body: () => ({ contenu: "Réponse" }) },
@@ -184,7 +188,7 @@ const estProprietaire = (acteur, owner) => {
 };
 const estAutorise = (acteur, route) => route.roles.includes(acteur.role) && estProprietaire(acteur, route.owner);
 
-async function creerCote(nom) {
+async function creerCote(nom, admin) {
   const classe = await createClasse();
   const matiere = await createMatiere({ classes: [classe._id] });
   await Classe.updateOne({ _id: classe._id }, { $push: { matieres: matiere._id } });
@@ -199,15 +203,19 @@ async function creerCote(nom) {
 }
 
 async function creerContexte() {
-  const A = await creerCote("a");
-  const B = await creerCote("b");
+  const admin = await createAdmin();
+  const A = await creerCote("a", admin);
+  const B = await creerCote("b", admin);
+  const Annonce = require("../../models/Annonce");
+  const annonce = await Annonce.create({ titre: "Test annonce", contenu: "Contenu test", auteur: admin._id });
   return {
-    admin: await createAdmin(),
+    admin,
     A,
     B,
     orphelin: await createStudent({ classe: A.classe._id }),
     classeVide: await createClasse(),
     matiereLibre: await Matiere.create({ nom: `Libre ${newId()}`, coefficient: 1 }),
+    annonce,
   };
 }
 
