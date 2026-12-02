@@ -145,6 +145,7 @@ erDiagram
     Matiere {
         string nom
         number coefficient
+        number chargeHoraire
         ObjectId[] classes
     }
     Emploi {
@@ -165,11 +166,20 @@ erDiagram
         number moyenne
     }
     Message {
-        ObjectId expéditeur
-        ObjectId destinataire
+        ObjectId parent
+        string objet
         string contenu
+        ObjectId auteur
         boolean lu
-        date dateEnvoi
+        date createdAt
+    }
+    Annonce {
+        ObjectId auteur
+        string titre
+        string contenu
+        ObjectId classe
+        date createdAt
+        date updatedAt
     }
 
     User ||--o| Admin : "discriminateur"
@@ -183,13 +193,16 @@ erDiagram
     Matiere ||--o{ Absence : "matiere"
     Student ||--o{ Resultat : "resultats"
     Matiere ||--o{ Resultat : "matiere"
-    User ||--o{ Message : "expéditeur"
-    User ||--o{ Message : "destinataire"
+    User ||--o{ Message : "parent / auteur"
+    User ||--o{ Annonce : "auteur"
+    Classe ||--o{ Annonce : "classe"
 ```
 
 `Admin`, `Parent` et `Student` sont des discriminateurs de `User` et partagent donc sa collection MongoDB. Les rôles utilisés sont `admin`, `parent` et `eleve`.
 
 Le mot de passe est exclu des requêtes Mongoose par défaut et n'est sélectionné explicitement que pour la connexion. Un middleware `pre("save")` sur le modèle `User` hache les mots de passe modifiés avant leur enregistrement, y compris pour les discriminateurs. Les notes sont sur 20 ; la moyenne d'une matière est la moyenne simple de `note1` et `note2`, puis la moyenne générale est pondérée par les coefficients des matières.
+
+Les `Matiere` disposent d'un champ optionnel `chargeHoraire` (entier de 1 à 1000 heures par trimestre) ; les matières existantes sans ce champ restent accessibles en lecture. Les `Message` lient un parent (créateur), un objet, un contenu, et optionnellement un auteur admin qui a répondu ; le parent peut les marquer comme lus. Les `Annonce` sont créées par un admin, avec un titre, un contenu, et une classe optionnelle (null = générale) ; elles sont filtrées à la lecture selon le rôle de l'utilisateur.
 
 ## 6. Routes disponibles
 
@@ -239,10 +252,33 @@ Toutes les routes sont préfixées par `/api`. « Authentifié » signifie qu'un
 | `PUT` | `/resultat/:id` | Admin | Modifier les notes d'un résultat |
 | `DELETE` | `/resultat/:id` | Admin | Supprimer un résultat |
 | `GET` | `/health` | Public | Vérifier que le serveur répond |
+| `POST` | `/annonce` | Admin | Créer une annonce |
+| `GET` | `/annonce` | Authentifié | Lister les annonces (filtrées par rôle) |
+| `DELETE` | `/annonce/:id` | Admin | Supprimer une annonce |
 | `POST` | `/message` | Parent | Envoyer un message à l'administration |
 | `GET` | `/message` | Admin, parent | Lister les messages (tous pour admin, les siens pour parent) |
 | `POST` | `/message/:messageId/reponse` | Admin | Répondre à un message |
 | `PATCH` | `/message/:messageId/lu` | Parent | Marquer un message comme lu |
+
+### API des annonces
+
+L'API des annonces permet à **l'administration** de communiquer des informations à l'école. Les annonces peuvent être générales (destinées à toute l'école) ou ciblées à une ou plusieurs classes.
+
+- `POST /api/annonce` crée une annonce. Le corps attend `{ titre, contenu, classe? }`. Le `titre` doit avoir 3 à 120 caractères, le `contenu` 1 à 2000. La classe est optionnelle (null = annonce générale). La réponse 201 contient `{ success: true, annonce }`. Seuls les admins peuvent créer (403 pour parent/élève). 400 si classe inexistante ou valeurs invalides.
+- `GET /api/annonce` retourne les annonces filtrées selon le rôle connecté :
+  - **Admin** : toutes les annonces, triées par date décroissante, limitées à 100
+  - **Élève** : annonces générales (classe = null) + annonces de sa classe
+  - **Parent** : annonces générales + annonces des classes de ses enfants
+  - 403 pour accès non autorisé
+- `DELETE /api/annonce/:id` supprime une annonce. Réponse 200 avec `{ success: true, message }`. 400 si ID invalide, 404 si inexistante. Seuls les admins (403 sinon).
+
+Les annonces ont les champs suivants :
+- `titre` : chaîne de 3 à 120 caractères
+- `contenu` : chaîne de 1 à 2000 caractères
+- `auteur` : ObjectId de l'admin (créateur)
+- `classe` : ObjectId de la classe cible (null = générale)
+- `createdAt` : date de création
+- `updatedAt` : date de dernière modification
 
 ### API de la messagerie
 
@@ -392,6 +428,8 @@ leurs principaux comportements, y compris les erreurs et les conflits :
 | [parent.test.js](./tests/integration/parent.test.js) | Gestion des parents, recherche et associations avec leurs enfants. |
 | [absence.test.js](./tests/integration/absence.test.js) | Ajout et cumul, lectures, retrait partiel et suppression d'absences. |
 | [resultat.test.js](./tests/integration/resultat.test.js) | Gestion des notes, moyennes, validations et protection contre les doublons. |
+| [annonce.test.js](./tests/integration/annonce.test.js) | Création d'annonces générales et par classe, suppression, filtrage par rôle (admin voit tout, élève/parent voient selon leur contexte). |
+| [message.test.js](./tests/integration/message.test.js) | Envoi de messages parents, réponse admin, lecture et marquage comme lu, avec refus d'accès pour élève. |
 | [health.test.js](./tests/integration/health.test.js) | Réponse de santé lorsque la base est connectée. |
 | [authorization.test.js](./tests/integration/authorization.test.js) | Matrice des routes : authentification, rôles, propriété et absence récursive de champs de mot de passe dans les réponses de succès. |
 | [scenarios.test.js](./tests/integration/scenarios.test.js) | Parcours CRUD, refus d'accès, déconnexion et lecture des résultats par l'élève et son parent. |
@@ -454,7 +492,108 @@ du Runner. Exemple en ligne de commande, avec le serveur lancé :
 npx newman run postman/School-Management-System.postman_collection.json -e postman/School-Management-Local.postman_environment.json --folder "0 - Santé" --folder "1 - Authentification"
 ```
 
-## 9. Travaux réalisés et limites
+## 9. Annonces et messagerie : flux détaillés
+
+### Flux des annonces (admin → étudiants/parents)
+
+```mermaid
+flowchart TD
+    Admin["Admin"]
+    Dashboard["Dashboard web / Mobile"]
+    
+    Admin -->|POST /api/annonce<br/>{ titre, contenu, classe? }| CreateAnnonce["Créer annonce<br/>201 success"]
+    CreateAnnonce -->|Stockée| DB1["Annonce<br/>auteur, titre, contenu,<br/>classe nullable,<br/>timestamps"]
+    
+    Dashboard -->|GET /api/annonce| ListAnnonces["Lister annonces<br/>200 annonces[]"]
+    
+    Admin -->|Voit TOUTES| All["Annonces générales<br/>+ de toutes les classes"]
+    Parent -->|Voit| Parents["Annonces générales<br/>+ de ses enfants"]
+    Student -->|Voit| Students["Annonces générales<br/>+ de sa classe"]
+    
+    Admin -->|DELETE /api/annonce/:id<br/>200 success| Delete["Supprimer annonce"]
+    Delete -->|Supprimée| DB1
+    
+    style CreateAnnonce fill:#90EE90
+    style Delete fill:#FFB6C6
+    style DB1 fill:#E6E6FA
+```
+
+### Flux de la messagerie (parent ↔ admin)
+
+```mermaid
+flowchart TD
+    Parent["Parent"]
+    Admin["Admin"]
+    Mobile["Application mobile"]
+    Dashboard["Dashboard web"]
+    
+    Parent -->|POST /api/message<br/>{ objet, contenu }| SendMsg["Envoyer message<br/>201 success"]
+    SendMsg -->|Stocké| DB2["Message<br/>parent, objet, contenu,<br/>auteur=null, lu=false,<br/>createdAt"]
+    
+    Admin -->|GET /api/message| ReadAll["Admin voit TOUS<br/>les messages"]
+    Parent -->|GET /api/message| ReadOwn["Parent voit<br/>SES messages seulement"]
+    
+    Dashboard -->|Affiche| ReadAll
+    Mobile -->|Affiche| ReadOwn
+    
+    Admin -->|POST /api/message/:id/reponse<br/>{ contenu }| Reply["Répondre<br/>200 success"]
+    Reply -->|Mise à jour| DB2Update["Message<br/>auteur=adminId,<br/>contenu=réponse"]
+    DB2Update -->|Notifie| Parent
+    
+    Parent -->|PATCH /api/message/:id/lu| MarkRead["Marquer comme lu<br/>200 success"]
+    MarkRead -->|Mise à jour| DB2Read["Message<br/>lu=true"]
+    
+    Mobile -->|Affiche| DB2Read
+    
+    style SendMsg fill:#90EE90
+    style Reply fill:#90EE90
+    style MarkRead fill:#87CEEB
+    style DB2 fill:#E6E6FA
+    style DB2Update fill:#E6E6FA
+    style DB2Read fill:#E6E6FA
+```
+
+### Contrôle d'accès : annonces et messagerie
+
+```mermaid
+flowchart LR
+    Admin["Admin<br/>auth.js + role.js"]
+    Parent["Parent<br/>auth.js"]
+    Student["Élève<br/>auth.js"]
+    Public["Public"]
+    
+    Admin -->|✓ Créer| AnnCreate["POST /api/annonce"]
+    Admin -->|✓ Lire toutes| AnnRead["GET /api/annonce"]
+    Admin -->|✓ Supprimer| AnnDelete["DELETE /api/annonce/:id"]
+    
+    Parent -->|✗| AnnCreate
+    Student -->|✗| AnnCreate
+    Parent -->|✓ Lire siennes| AnnRead
+    Student -->|✓ Lire siennes| AnnRead
+    
+    Parent -->|✓ Envoyer| MsgSend["POST /api/message"]
+    Parent -->|✓ Lire siennes| MsgRead["GET /api/message"]
+    Parent -->|✓ Marquer lues| MsgMark["PATCH /api/message/:id/lu"]
+    
+    Admin -->|✗| MsgSend
+    Student -->|✗| MsgSend
+    Admin -->|✓ Lire toutes| MsgRead
+    Student -->|✗| MsgRead
+    
+    Admin -->|✓ Répondre| MsgReply["POST /api/message/:id/reponse"]
+    Parent -->|✗| MsgReply
+    Student -->|✗| MsgReply
+    
+    style AnnCreate fill:#FFB6C6
+    style AnnRead fill:#90EE90
+    style AnnDelete fill:#FFB6C6
+    style MsgSend fill:#90EE90
+    style MsgRead fill:#90EE90
+    style MsgMark fill:#87CEEB
+    style MsgReply fill:#FFB6C6
+```
+
+## 10. Travaux réalisés et limites
 
 ### Travaux réalisés
 
@@ -467,6 +606,8 @@ npx newman run postman/School-Management-System.postman_collection.json -e postm
 | Autorisations | Matrice des routes et contrôles des rôles et de la propriété. |
 | Données sensibles | Exclusion de `motDePasse` à la sérialisation des modèles et vérifications récursives des réponses. |
 | Contrat API | Traduction de messages et documentation des formats existants. Le changement de format des réponses a été annulé pour préserver les clients. Voir [api-consistency.md](./docs/api-consistency.md). |
+| Annonces | Modèle avec classe optionnelle, filtrage par rôle (admin/élève/parent), 3 routes CRUD. |
+| Messagerie | Parent → admin, réponse admin remplace contenu, marquage comme lu, 4 routes. |
 | CI et couverture | Tests et seuils automatisés dans GitHub Actions ; ajout de cas d'erreur dans les contrôleurs. |
 | Hygiène et documentation | Variables documentées, fichiers générés ignorés et [rapport de bugs](./docs/rapport-bugs.md). |
 | Rapport des tests API | Commande dédiée produisant les résultats d'intégration en HTML, distincte du rapport de couverture. |
