@@ -132,6 +132,7 @@ const ROUTES = [
     body: (s) => ({ nom: "Physique", coefficient: 2, classes: [String(s.classe._id)] }),
   },
   { method: "delete", template: "/api/matiere/:id/deletematiere", roles: ADMIN, owner: null, status: 200, url: (s, c) => `/api/matiere/${c.matiereLibre._id}/deletematiere` },
+  { method: "put", template: "/api/matiere/:id/updatematiere", roles: ADMIN, owner: null, status: 200, url: (s, c) => `/api/matiere/${s.matiere._id}/updatematiere`, body: () => ({ chargeHoraire: 50 }) },
 
   {
     method: "post", template: "/api/absence/addabsence", roles: ADMIN, owner: null, status: 201,
