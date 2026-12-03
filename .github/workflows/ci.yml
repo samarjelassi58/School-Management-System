@@ -1,8 +1,8 @@
 name: Tests du backend
 
 on:
-  push:
-  pull_request:
+  push: {}
+  pull_request: {}
 
 permissions:
   contents: read
