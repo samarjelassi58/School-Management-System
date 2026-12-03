@@ -614,7 +614,7 @@ flowchart LR
     style MsgSend fill:#90EE90
     style MsgRead fill:#90EE90
     style MsgMark fill:#87CEEB
-    style MsgReply fill:#FFB6C6
+    style MsgReply fill:#90EE90
     style MsgOpen fill:#90EE90
 ```
 
