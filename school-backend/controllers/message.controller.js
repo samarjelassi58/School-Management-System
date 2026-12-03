@@ -2,7 +2,6 @@ const mongoose = require("mongoose");
 const User = require("../models/User");
 const Message = require("../models/Message");
 
-<<<<<<< HEAD
 exports.CreateAdminMessage = async (req, res) => {
   try {
     const { parentId, objet, contenu } = req.body;
@@ -48,8 +47,6 @@ exports.CreateAdminMessage = async (req, res) => {
   }
 };
 
-=======
->>>>>>> origin/main
 exports.CreateMessage = async (req, res) => {
   try {
     const { objet, contenu } = req.body;
@@ -73,7 +70,6 @@ exports.CreateMessage = async (req, res) => {
     const message = new Message({
       parent: userId,
       objet: objet.trim(),
-<<<<<<< HEAD
       echanges: [
         {
           auteur: userId,
@@ -81,17 +77,11 @@ exports.CreateMessage = async (req, res) => {
           contenu: contenu.trim(),
         },
       ],
-=======
-      contenu: contenu.trim(),
->>>>>>> origin/main
     });
 
     await message.save();
     await message.populate("parent", "nom prenom role");
-<<<<<<< HEAD
     await message.populate("echanges.auteur", "nom prenom role");
-=======
->>>>>>> origin/main
     res.status(201).json({ success: true, message });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
@@ -115,7 +105,6 @@ exports.ReplyMessage = async (req, res) => {
     const user = await User.findById(userId);
     if (!user) return res.status(404).json({ success: false, message: "Utilisateur introuvable" });
 
-<<<<<<< HEAD
     const message = await Message.findById(messageId);
     if (!message) return res.status(404).json({ success: false, message: "Message introuvable" });
 
@@ -137,24 +126,6 @@ exports.ReplyMessage = async (req, res) => {
     await message.save();
     await message.populate("parent", "nom prenom role");
     await message.populate("echanges.auteur", "nom prenom role");
-=======
-    if (user.role !== "admin") {
-      return res.status(403).json({ success: false, message: "Seuls les administrateurs peuvent répondre" });
-    }
-
-    const message = await Message.findById(messageId);
-    if (!message) return res.status(404).json({ success: false, message: "Message introuvable" });
-
-    if (message.auteur) {
-      return res.status(400).json({ success: false, message: "Ce message a déjà reçu une réponse" });
-    }
-
-    message.auteur = userId;
-    message.contenu = contenu.trim();
-    await message.save();
-    await message.populate("parent", "nom prenom role");
-    await message.populate("auteur", "nom prenom role");
->>>>>>> origin/main
 
     res.status(200).json({ success: true, message });
   } catch (error) {
@@ -178,11 +149,7 @@ exports.GetMessages = async (req, res) => {
 
     const messages = await Message.find(query)
       .populate("parent", "nom prenom role")
-<<<<<<< HEAD
       .populate("echanges.auteur", "nom prenom role")
-=======
-      .populate("auteur", "nom prenom role")
->>>>>>> origin/main
       .sort({ createdAt: -1 })
       .lean();
 
@@ -220,11 +187,7 @@ exports.MarkAsRead = async (req, res) => {
     message.lu = true;
     await message.save();
     await message.populate("parent", "nom prenom role");
-<<<<<<< HEAD
     await message.populate("echanges.auteur", "nom prenom role");
-=======
-    await message.populate("auteur", "nom prenom role");
->>>>>>> origin/main
 
     res.status(200).json({ success: true, message });
   } catch (error) {
