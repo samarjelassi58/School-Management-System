@@ -180,11 +180,19 @@ exports.deleteClasse = async (req, res) => {
 
 exports.getMatieresParClasse = async (req, res) => {
   try {
-    const { id } = req.params; // id de la classe
+    const { id } = req.params;
     if (!mongoose.Types.ObjectId.isValid(id)) {
       return res.status(400).json({
         success: false,
-        message: "ID de classe invalide.",
+        error: "ID de classe invalide.",
+      });
+    }
+
+    const classe = await Classe.findById(id);
+    if (!classe) {
+      return res.status(404).json({
+        success: false,
+        error: "Classe non trouvée.",
       });
     }
 
@@ -192,12 +200,15 @@ exports.getMatieresParClasse = async (req, res) => {
       "nom coefficient"
     );
 
-    res.status(200).json({ success: true, matieres });
+    res.status(200).json({
+      success: true,
+      data: matieres,
+      message: "Opération effectuée avec succès",
+    });
   } catch (error) {
     res.status(500).json({
       success: false,
-      message: "Erreur de récupération",
-      error: error.message,
+      error: "Erreur de récupération",
     });
   }
 };

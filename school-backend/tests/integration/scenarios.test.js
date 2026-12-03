@@ -81,7 +81,7 @@ describe("scénario : cycle CRUD complet (admin)", () => {
     const propres = await request(app)
       .get(`/api/resultat/eleve/${studentId}`).set(auth(connexion.body.token));
     expect(propres.status).toBe(200);
-    expect(propres.body.moyenneGenerale).toBe(15);
+    expect(propres.body.data.moyenneGenerale).toBe(15);
 
     // Nettoyage dans l'ordre imposé par les contrôles d'intégrité
     for (const route of [
@@ -156,7 +156,7 @@ describe("scénario : lecture des résultats par l'élève", () => {
 
     expect(response.status).toBe(200);
     // (14 × 2 + 10 × 3) / 5 = 11,6
-    expect(response.body.moyenneGenerale).toBe(11.6);
+    expect(response.body.data.moyenneGenerale).toBe(11.6);
 
     const parentToken = require("../factories").tokenFor(parent);
     const parentResponse = await request(app)

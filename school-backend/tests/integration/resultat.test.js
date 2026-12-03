@@ -131,8 +131,8 @@ describe("GET /api/resultat/eleve/:studentId", () => {
     const response = await call("get", `/api/resultat/eleve/${student._id}`, { token });
 
     expect(response.status).toBe(200);
-    expect(response.body.results).toHaveLength(2);
-    expect(response.body.moyenneGenerale).toBe(11.6);
+    expect(response.body.data.results).toHaveLength(2);
+    expect(response.body.data.moyenneGenerale).toBe(11.6);
   });
 
   test("aucun résultat : moyenne générale à 0", async () => {
@@ -140,8 +140,8 @@ describe("GET /api/resultat/eleve/:studentId", () => {
 
     const response = await call("get", `/api/resultat/eleve/${student._id}`, { token });
 
-    expect(response.body.results).toEqual([]);
-    expect(response.body.moyenneGenerale).toBe(0);
+    expect(response.body.data.results).toEqual([]);
+    expect(response.body.data.moyenneGenerale).toBe(0);
   });
 
   test("400 et 404", async () => {

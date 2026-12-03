@@ -111,15 +111,14 @@ describe("GET /api/classe/:id/matieres", () => {
     const response = await call("get", `/api/classe/${classe._id}/matieres`, { token });
 
     expect(response.status).toBe(200);
-    expect(response.body.matieres.map((m) => m.nom)).toEqual(["Maths"]);
+    expect(response.body.data.map((m) => m.nom)).toEqual(["Maths"]);
   });
 
   test("400 pour un ObjectId invalide", async () => {
     expect((await call("get", `/api/classe/${INVALID_ID}/matieres`, { token })).status).toBe(400);
   });
 
-  // Bug connu : le code renvoie aujourd'hui 200 avec une liste vide pour une classe inexistante
-  test.failing("404 attendu pour une classe inexistante", async () => {
+  test("404 attendu pour une classe inexistante", async () => {
     const response = await call("get", `/api/classe/${newId()}/matieres`, { token });
 
     expect(response.status).toBe(404);

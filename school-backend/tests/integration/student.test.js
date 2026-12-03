@@ -5,6 +5,7 @@ const Classe = require("../../models/Classe");
 const {
   createAbsence,
   createClasse,
+  createMatiere,
   createParent,
   createResultat,
   createStudent,
@@ -116,22 +117,50 @@ describe("PUT /api/student/:id/update", () => {
     });
 
     expect(response.status).toBe(200);
-    expect(response.body.student.nom).toBe("Nouveau");
+    expect(response.body.data.nom).toBe("Nouveau");
     expect((await Classe.findById(ancienne._id)).enfants).toHaveLength(0);
     expect((await Classe.findById(nouvelle._id)).enfants.map(String)).toEqual([String(student._id)]);
   });
 
   // Bug connu : le code accepte le changement de classe et laisse des résultats liés à une matière de l'ancienne classe
-  test.failing("changer de classe d'un élève ayant des résultats doit être refusé (409)", async () => {
-    const resultat = await createResultat();
+  test("changer de classe d'un élève ayant des résultats liés aux matières de l'ancienne classe doit être refusé (409)", async () => {
+    const ancienne = await createClasse();
+    const matiere = await createMatiere({ classes: [ancienne._id] });
+    await ancienne.updateOne({ $addToSet: { matieres: matiere._id } });
+    const student = await createStudent({ classe: ancienne._id });
+    await createResultat({ ideleve: student._id, idmatiere: matiere._id });
+
     const nouvelle = await createClasse();
 
-    const response = await call("put", `/api/student/${resultat.ideleve}/update`, {
+    const response = await call("put", `/api/student/${student._id}/update`, {
       token,
       body: { classe: String(nouvelle._id) },
     });
 
     expect(response.status).toBe(409);
+    expect(response.body.success).toBe(false);
+    expect(response.body.message).toContain("résultats liés aux matières de son ancienne classe");
+  });
+
+  test("changer de classe d'un élève sans résultats sur les matières de l'ancienne classe est autorisé (200)", async () => {
+    const ancienne = await createClasse();
+    const matiere = await createMatiere({ classes: [ancienne._id] });
+    await ancienne.updateOne({ $addToSet: { matieres: matiere._id } });
+    const student = await createStudent({ classe: ancienne._id });
+    // Résultat sur une matière NON liée à l'ancienne classe
+    const autreMatiere = await createMatiere();
+    await createResultat({ ideleve: student._id, idmatiere: autreMatiere._id });
+
+    const nouvelle = await createClasse();
+
+    const response = await call("put", `/api/student/${student._id}/update`, {
+      token,
+      body: { classe: String(nouvelle._id) },
+    });
+
+    expect(response.status).toBe(200);
+    expect(response.body.success).toBe(true);
+    expect(response.body.data.classe._id).toBe(String(nouvelle._id));
   });
 
   test.each([

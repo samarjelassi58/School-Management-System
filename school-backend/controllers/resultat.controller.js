@@ -30,30 +30,33 @@ exports.getStudentResults = async (req, res) => {
   try {
     const { studentId } = req.params;
     if (!validId(studentId)) {
-      return res.status(400).json({ success: false, message: "ID élève invalide." });
+      return res.status(400).json({ success: false, error: "ID élève invalide." });
     }
 
     const student = await Student.findById(studentId).select("nom prenom parent");
     if (!student) {
-      return res.status(404).json({ success: false, message: "Élève non trouvé." });
+      return res.status(404).json({ success: false, error: "Élève non trouvé." });
     }
     if (!canAccessStudent(req.user, student)) {
-      return res.status(403).json({ success: false, message: "Accès refusé." });
+      return res.status(403).json({ success: false, error: "Accès refusé." });
     }
 
     const results = await Resultat.find({ ideleve: studentId })
       .populate("idmatiere", "nom coefficient")
-      .sort({ "idmatiere.nom": 1 });
+      .sort({ "idmatiere.nom": 1, _id: 1 });
 
     return res.status(200).json({
       success: true,
-      student: {
-        _id: student._id,
-        nom: student.nom,
-        prenom: student.prenom,
+      data: {
+        student: {
+          _id: student._id,
+          nom: student.nom,
+          prenom: student.prenom,
+        },
+        results,
+        moyenneGenerale: calculateGeneralAverage(results),
       },
-      results,
-      moyenneGenerale: calculateGeneralAverage(results),
+      message: "Opération effectuée avec succès",
     });
   } catch (error) {
     return sendError(res, error, "récupération des résultats");

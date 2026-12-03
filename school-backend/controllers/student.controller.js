@@ -12,7 +12,7 @@ exports.GetInfo = async (req, res) => {
     if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
       return res.status(400).json({ message: "ID élève invalide." });
     }
-    const eleve = await Student.findById(req.params.id).populate("classe"); // ✅ Mongoose syntax
+    const eleve = await Student.findById(req.params.id).populate("classe");
     if (!eleve) {
       return res.status(404).json({ message: "Élève non trouvé" });
     }
@@ -153,6 +153,21 @@ exports.UpdateStudent = async (req, res) => {
     }
 
     if (classe && previousClasse.toString() !== classe) {
+      const oldClasse = await Classe.findById(previousClasse).select("matieres");
+      if (oldClasse && oldClasse.matieres && oldClasse.matieres.length > 0) {
+        const hasResults = await Resultat.exists({
+          ideleve: studentToUpdate._id,
+          idmatiere: { $in: oldClasse.matieres },
+        });
+        if (hasResults) {
+          return res.status(409).json({
+            success: false,
+            message:
+              "Changement de classe refusé : l'élève possède des résultats liés aux matières de son ancienne classe. Veuillez d'abord gérer ces résultats.",
+          });
+        }
+      }
+
       // If the class has changed, remove the student from the old class's "enfants" array
       await Classe.findByIdAndUpdate(previousClasse, {
         $pull: { enfants: studentToUpdate._id }, // Remove student ID from the previous class
@@ -185,7 +200,8 @@ exports.UpdateStudent = async (req, res) => {
     // Step 5: Return the updated student details
     res.status(200).json({
       success: true,
-      student: updatedStudent,
+      data: updatedStudent,
+      message: "Opération effectuée avec succès",
     });
   } catch (error) {
     const status =
@@ -196,7 +212,7 @@ exports.UpdateStudent = async (req, res) => {
           : 500;
     res.status(status).json({
       success: false,
-      message: status === 500 ? "Erreur lors de la mise à jour de l'élève." : error.message,
+      error: status === 500 ? "Erreur lors de la mise à jour de l'élève." : error.message,
     });
   }
 };
