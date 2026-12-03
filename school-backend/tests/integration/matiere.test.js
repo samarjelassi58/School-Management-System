@@ -53,8 +53,8 @@ describe("GET /api/matiere/getmatieres", () => {
     const response = await call("get", "/api/matiere/getmatieres", { token });
 
     expect(response.status).toBe(200);
-    expect(response.body).toHaveLength(1);
-    expect(response.body[0].classes[0].nom).toBe(classe.nom);
+    expect(response.body.matieres).toHaveLength(1);
+    expect(response.body.matieres[0].classes[0].nom).toBe(classe.nom);
   });
 });
 
@@ -186,7 +186,7 @@ describe("PUT /api/matiere/:id/updatematiere", () => {
     const response = await call("get", "/api/matiere/getmatieres", { token });
 
     expect(response.status).toBe(200);
-    const found = response.body.find((m) => String(m._id) === String(ancien._id));
+    const found = response.body.matieres.find((m) => String(m._id) === String(ancien._id));
     expect(found).toBeDefined();
     expect(found.chargeHoraire).toBeUndefined();
   });

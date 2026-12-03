@@ -178,9 +178,19 @@ exports.getEmploiById = async (req, res) => {
 
 exports.getAllEmplois = async (req, res) => {
   try {
-    const emplois = await Emploi.find().populate("idClasse");
+    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 20));
+    const skip = (page - 1) * limit;
 
-    res.status(200).json(emplois);
+    const [emplois, total] = await Promise.all([
+      Emploi.find().skip(skip).limit(limit).sort({ date: -1 }).populate("idClasse"),
+      Emploi.countDocuments(),
+    ]);
+
+    res.status(200).json({
+      emplois,
+      pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
+    });
   } catch (error) {
     res
       .status(500)

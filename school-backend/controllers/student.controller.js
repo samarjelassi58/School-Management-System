@@ -32,20 +32,24 @@ exports.GetInfo = async (req, res) => {
 };
 exports.GetStudents = async (req, res) => {
   try {
-    const { search } = req.query;
+    const { search, page = 1, limit = 20 } = req.query;
+    const pageNum = parseInt(page, 10);
+    const limitNum = parseInt(limit, 10);
+    const skip = (pageNum - 1) * limitNum;
 
-    let students;
-    if (search) {
-      students = await Student.find({
-        nom: { $regex: search, $options: "i" },
-      }).populate("classe");
-    } else {
-      students = await Student.find().populate("classe");
-    }
+    const query = search
+      ? { nom: { $regex: search, $options: "i" } }
+      : {};
+
+    const [students, total] = await Promise.all([
+      Student.find(query).skip(skip).limit(limitNum).populate("classe"),
+      Student.countDocuments(query),
+    ]);
 
     res.status(200).json({
       success: true,
       students,
+      pagination: { page: pageNum, limit: limitNum, total, totalPages: Math.ceil(total / limitNum) },
     });
   } catch (error) {
     res.status(500).json({

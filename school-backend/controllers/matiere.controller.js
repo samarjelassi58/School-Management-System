@@ -107,8 +107,23 @@ exports.deleteMatiere = async (req, res) => {
 // 📥 Récupérer toutes les matières avec les classes associées
 exports.getMatiere = async (req, res) => {
   try {
-    const matieres = await Matiere.find().populate("classes", "nom");
-    res.status(200).json(matieres);
+    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 20));
+    const skip = (page - 1) * limit;
+
+    const [matieres, total] = await Promise.all([
+      Matiere.find()
+        .skip(skip)
+        .limit(limit)
+        .populate("classes", "nom")
+        .sort({ nom: 1 }),
+      Matiere.countDocuments(),
+    ]);
+
+    res.status(200).json({
+      matieres,
+      pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
+    });
   } catch (error) {
     res.status(500).json({ message: "Erreur lors de la récupération", error });
   }

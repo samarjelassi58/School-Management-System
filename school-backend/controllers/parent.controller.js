@@ -180,20 +180,24 @@ exports.ajouterParent = async (req, res) => {
 
 exports.GetParents = async (req, res) => {
   try {
-    const { search } = req.query;
+    const { search, page = 1, limit = 20 } = req.query;
+    const pageNum = parseInt(page, 10);
+    const limitNum = parseInt(limit, 10);
+    const skip = (pageNum - 1) * limitNum;
 
-    let parents;
-    if (search) {
-      parents = await Parent.find({
-        nom: { $regex: search, $options: "i" },
-      });
-    } else {
-      parents = await Parent.find();
-    }
+    const query = search
+      ? { nom: { $regex: search, $options: "i" } }
+      : {};
+
+    const [parents, total] = await Promise.all([
+      Parent.find(query).skip(skip).limit(limitNum),
+      Parent.countDocuments(query),
+    ]);
 
     res.status(200).json({
       success: true,
       parents,
+      pagination: { page: pageNum, limit: limitNum, total, totalPages: Math.ceil(total / limitNum) },
     });
   } catch (error) {
     res.status(500).json({

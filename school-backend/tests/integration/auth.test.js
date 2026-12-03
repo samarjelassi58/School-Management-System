@@ -1,5 +1,6 @@
 const { call } = require("../helpers/http");
 const User = require("../../models/User");
+const RevokedToken = require("../../models/RevokedToken");
 const { DEFAULT_PASSWORD, createAdmin, createUserWithToken } = require("../factories");
 
 afterEach(() => jest.restoreAllMocks());
@@ -105,6 +106,17 @@ describe("POST /api/auth/logout", () => {
 
     expect((await call("post", "/api/auth/logout", { token })).status).toBe(200);
     expect((await call("get", "/api/auth/verify", { token })).status).toBe(401);
+  });
+
+  test("le jeton révoqué est stocké en base (persistant après redémarrage)", async () => {
+    const { token } = await createUserWithToken("eleve");
+
+    expect((await call("post", "/api/auth/logout", { token })).status).toBe(200);
+
+    const tokenHash = RevokedToken.hashToken(token);
+    const revoked = await RevokedToken.findOne({ tokenHash });
+    expect(revoked).toBeTruthy();
+    expect(revoked.expiresAt).toBeInstanceOf(Date);
   });
 
   test("401 sans jeton", async () => {

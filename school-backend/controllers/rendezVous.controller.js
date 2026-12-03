@@ -70,12 +70,25 @@ exports.GetRendezVous = async (req, res) => {
       query.statut = statut;
     }
 
-    const rendezVous = await RendezVous.find(query)
-      .populate("parentId", "nom prenom")
-      .populate("studentId", "nom prenom")
-      .sort({ createdAt: -1 });
+    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 20));
+    const skip = (page - 1) * limit;
 
-    res.status(200).json({ success: true, data: rendezVous });
+    const [rendezVous, total] = await Promise.all([
+      RendezVous.find(query)
+        .populate("parentId", "nom prenom")
+        .populate("studentId", "nom prenom")
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit),
+      RendezVous.countDocuments(query),
+    ]);
+
+    res.status(200).json({
+      success: true,
+      data: rendezVous,
+      pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
+    });
   } catch (error) {
     console.error("Erreur récupération rendez-vous :", error);
     res.status(500).json({ success: false, message: "Erreur lors de la récupération des rendez-vous" });

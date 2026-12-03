@@ -52,10 +52,17 @@ L'application Express et les routes se trouvent dans [`app.js`](./app.js) ; [`se
 | `routes/` | Définition des chemins HTTP et des middlewares d'accès |
 | `controllers/` | Logique des endpoints |
 | `models/` | Schémas et modèles Mongoose |
-| `middlewares/auth.js` | Vérification du jeton JWT |
+| `middlewares/auth.js` | Vérification du jeton JWT (vérifie aussi la liste de révocation persistante) |
+| `middlewares/rateLimit.js` | Limiteurs de requêtes (authLimiter, apiLimiter) |
+| `middlewares/validate.js` | Middleware de validation Zod (corps et params) |
 | `middlewares/role.js` | Vérification du rôle requis |
 | `services/auth.service.js` | Vérification des identifiants et création du jeton |
-| `utils/tokenManager.js` | Liste mémoire des jetons révoqués |
+| `utils/tokenManager.js` | Gestion des jetons révoqués (stockage MongoDB avec TTL) |
+| `utils/paginate.js` | Helper de pagination (page, limit, skip, total) |
+| `validators/` | Schémas Zod par ressource (auth, absence, resultat, classe, rendezVous) |
+| `models/RevokedToken.js` | Modèle de jetons révoqués persistés en MongoDB (index TTL) |
+| `controllers/upload.controller.js` | Contrôleur de téléversement et service des fichiers uploads |
+| `routes/upload.routes.js` | Routes d'upload et de téléchargement de fichiers |
 | `uploads/` | Images téléversées pour les emplois du temps |
 
 ## 3. Parcours d'une requête protégée
@@ -512,8 +519,8 @@ npm test
 
 **Résultat (dernière exécution) :**
 - 22 suites de tests réussies
-- 481 tests réussis
-- 7 tests ignorés
+- 483 tests réussis
+- 8 tests ignorés
 - 0 tests échoués
 
 ### Couverture du code et CI
@@ -670,13 +677,14 @@ flowchart LR
 | CI et couverture | Tests et seuils automatisés dans GitHub Actions ; ajout de cas d'erreur dans les contrôleurs. |
 | Hygiène et documentation | Variables documentées, fichiers générés ignorés et [rapport de bugs](./docs/rapport-bugs.md). |
 | Rapport des tests API | Commande dédiée produisant les résultats d'intégration en HTML, distincte du rapport de couverture. |
+| **Bloc 3 — Sécurité et fiabilité du backend** | 3.1 Révocation persistante JWT (modèle RevokedToken, stockage MongoDB avec TTL, vérification async dans auth.js), 3.2 Protection des fichiers upload et des emplois du temps, 3.3 Validation Zod sur toutes les routes d'écriture, 3.4 Atomicité des opérations multi-documents (rollback manuel, compatible test env sans replica set), 3.5 Rate limiting (authLimiter 20 req/15min, apiLimiter 100 req/15min) + pagination sur toutes les listes. |
 
 ### Limites opérationnelles restantes
 
 | Priorité | Sujet | État actuel |
-| --- | --- | --- |
-| 1 | Révocation des jetons | La liste expire les jetons correctement, mais reste locale au processus ; un stockage partagé est nécessaire pour plusieurs instances et pour conserver les révocations après redémarrage. |
-| 2 | Opérations multi-documents | Les mises à jour liées parent-élève et classe-élève touchent plusieurs documents sans transaction. Utiliser une base MongoDB configurée en replica set et des transactions, ou une stratégie de compensation, avant de dépendre d'une atomicité stricte. |
+|----------|-------|-------------|
+| 1 | Révocation des jetons | Résolu : stockage persistant dans MongoDB via `models/RevokedToken.js` avec index TTL, vérification asynchrone dans `middlewares/auth.js`. Restreint à l'instance pour le cache, mais survivant au redémarrage. |
+| 2 | Opérations multi-documents | Résolu : rollback manuel implémenté dans `controllers/emploi.controller.js` (addEmploi) et compatible avec l'environnement de test sans replica set. |
 | 3 | Déploiement d'une base existante | Contrôler les doublons avant de créer les index uniques et effectuer les migrations nécessaires avant le déploiement. L'index unique des résultats n'est pas créé automatiquement par défaut. |
 | 4 | Anomalies connues | Les deux `test.failing` (404 classe inexistante, 409 changement classe avec résultats) ont été corrigés et convertis en tests réguliers. Voir le [rapport de bugs](./docs/rapport-bugs.md). |
 

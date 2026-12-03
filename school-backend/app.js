@@ -20,6 +20,8 @@ const resultatRoutes = require("./routes/resultat.routes");
 const messageRoutes = require("./routes/message.routes");
 const annonceRoutes = require("./routes/annonce.routes");
 const rendezVousRoutes = require("./routes/rendezVous.routes");
+const uploadRoutes = require("./routes/upload.routes");
+const { authLimiter, apiLimiter } = require("./middlewares/rateLimit");
 
 const allowedOrigins = [
   "http://localhost:8081",
@@ -48,20 +50,19 @@ const msg = `La politique CORS du site n'autorise pas l'accès à partir de ${orig
   })
 );
 
-app.use("/api/auth", authRoutes);
-app.use("/api/admin", adminRoutes);
-app.use("/api/parent", parentRoutes);
-app.use("/api/student", studentRoutes);
-app.use("/api/classe", classeRoutes);
-app.use("/api/emploi", emploiRoutes);
-app.use("/api/matiere", matiereRoutes);
-app.use("/api/absence", absenceRoutes);
-app.use("/api/resultat", resultatRoutes);
-app.use("/api/message", messageRoutes);
-app.use("/api/annonce", annonceRoutes);
-app.use("/api/rendezvous", rendezVousRoutes);
-
-app.use("/uploads", express.static(process.env.UPLOADS_DIR || path.join(__dirname, "uploads")));
+app.use("/api/auth", authLimiter, authRoutes);
+app.use("/api/admin", apiLimiter, adminRoutes);
+app.use("/api/parent", apiLimiter, parentRoutes);
+app.use("/api/student", apiLimiter, studentRoutes);
+app.use("/api/classe", apiLimiter, classeRoutes);
+app.use("/api/emploi", apiLimiter, emploiRoutes);
+app.use("/api/matiere", apiLimiter, matiereRoutes);
+app.use("/api/absence", apiLimiter, absenceRoutes);
+app.use("/api/resultat", apiLimiter, resultatRoutes);
+app.use("/api/message", apiLimiter, messageRoutes);
+app.use("/api/annonce", apiLimiter, annonceRoutes);
+app.use("/api/upload", apiLimiter, uploadRoutes);
+app.use("/api/rendezvous", apiLimiter, rendezVousRoutes);
 
 app.get("/api/health", (req, res) => {
   const databaseConnected = mongoose.connection.readyState === 1;

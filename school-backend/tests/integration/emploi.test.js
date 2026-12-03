@@ -130,7 +130,7 @@ describe("lecture des emplois du temps", () => {
     const parId = await call("get", `/api/emploi/getEmploi/${_id}`, { token: admin.token });
     const parClasse = await call("get", `/api/emploi/classe/${classe._id}`, { token: admin.token });
 
-    expect(tous.body).toHaveLength(1);
+    expect(tous.body.emplois).toHaveLength(1);
     expect(parId.body._id).toBe(_id);
     expect(parClasse.body._id).toBe(_id);
   });

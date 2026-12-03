@@ -61,7 +61,7 @@ exports.logout = async (req, res) => {
     });
   }
 
-  addToBlacklist(token, decoded.exp * 1000);
+  await addToBlacklist(token, decoded.exp * 1000);
 
   res.status(200).json({
     success: true,

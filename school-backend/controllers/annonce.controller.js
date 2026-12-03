@@ -93,14 +93,26 @@ exports.GetAnnonces = async (req, res) => {
       return res.status(403).json({ success: false, message: "Accès non autorisé" });
     }
 
-    const annonces = await Annonce.find(query)
-      .populate("auteur", "nom prenom role")
-      .populate("classe", "nom")
-      .sort({ createdAt: -1 })
-      .limit(100)
-      .lean();
+    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 20));
+    const skip = (page - 1) * limit;
 
-    res.status(200).json({ success: true, annonces });
+    const [annonces, total] = await Promise.all([
+      Annonce.find(query)
+        .populate("auteur", "nom prenom role")
+        .populate("classe", "nom")
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit)
+        .lean(),
+      Annonce.countDocuments(query),
+    ]);
+
+    res.status(200).json({
+      success: true,
+      annonces,
+      pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
+    });
   } catch (error) {
     console.error("Erreur récupération annonces :", error);
     res.status(500).json({ success: false, message: "Erreur lors de la récupération des annonces" });

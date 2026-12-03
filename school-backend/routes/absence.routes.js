@@ -3,11 +3,14 @@ const router = express.Router();
 const absenceController = require("../controllers/absence.controller");
 const auth = require("../middlewares/auth");
 const checkRole = require("../middlewares/role");
+const { validate } = require("../middlewares/validate");
+const { ajouterAbsenceSchema } = require("../validators/absence.schema");
 
 router.post(
   "/addabsence",
   auth,
   checkRole(["admin"]),
+  validate(ajouterAbsenceSchema),
   absenceController.ajouterAbsence
 );
 router.get(

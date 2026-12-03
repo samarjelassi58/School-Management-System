@@ -14,7 +14,7 @@ module.exports = async (req, res, next) => {
 
     const token = authHeader.split(" ")[1];
 
-    if (isTokenBlacklisted(token)) {
+    if (await isTokenBlacklisted(token)) {
       return res.status(401).json({
         success: false,
         message: "Session expirée. Veuillez vous reconnecter.",

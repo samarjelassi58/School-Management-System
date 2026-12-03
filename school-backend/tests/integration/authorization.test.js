@@ -21,7 +21,7 @@ const {
   tokenFor,
 } = require("../factories");
 
-const uploadsDir = process.env.UPLOADS_DIR;
+const uploadsDir = process.env.UPLOADS_DIR || path.join(__dirname, "..", "..", "uploads");
 // PNG 1×1 valide
 const PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
@@ -124,6 +124,7 @@ const ROUTES = [
   { method: "get", template: "/api/emploi/getEmploi/:id", roles: TOUS, owner: null, status: 200, url: (s) => `/api/emploi/getEmploi/${s.emploi._id}` },
   { method: "get", template: "/api/emploi/getEmplois", roles: TOUS, owner: null, status: 200, url: () => "/api/emploi/getEmplois" },
   { method: "get", template: "/api/emploi/classe/:classId", roles: TOUS, owner: null, status: 200, url: (s) => `/api/emploi/classe/${s.classe._id}` },
+  { method: "get", template: "/api/upload/:filename", roles: TOUS, owner: null, status: 200, url: (s) => `/api/upload/${path.basename(s.emploi.image)}` },
 
   { method: "get", template: "/api/matiere/getmatieres", roles: TOUS, owner: null, status: 200, url: () => "/api/matiere/getmatieres" },
   {
@@ -203,6 +204,8 @@ async function creerCote(nom, admin) {
   const resultat = await createResultat({ ideleve: eleve._id, idmatiere: matiere._id });
   const absence = await createAbsence({ ideleve: eleve._id, idmatiere: matiere._id });
   const emploi = await Emploi.create({ idClasse: classe._id, image: `uploads/${nom}.png`, date: new Date() });
+  fs.mkdirSync(uploadsDir, { recursive: true });
+  fs.writeFileSync(path.join(uploadsDir, `${nom}.png`), PNG);
   const Message = require("../../models/Message");
   const messageParent = await Message.create({ parent: parent._id, objet: "Test", echanges: [{ auteur: parent._id, role: "parent", contenu: "Test message" }] });
   return { classe, matiere, parent, eleve, resultat, absence, emploi, messageParent };

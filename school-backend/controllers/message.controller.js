@@ -147,13 +147,26 @@ exports.GetMessages = async (req, res) => {
       return res.status(403).json({ success: false, message: "Accès non autorisé" });
     }
 
-    const messages = await Message.find(query)
-      .populate("parent", "nom prenom role")
-      .populate("echanges.auteur", "nom prenom role")
-      .sort({ createdAt: -1 })
-      .lean();
+    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 20));
+    const skip = (page - 1) * limit;
 
-    res.status(200).json({ success: true, messages });
+    const [messages, total] = await Promise.all([
+      Message.find(query)
+        .populate("parent", "nom prenom role")
+        .populate("echanges.auteur", "nom prenom role")
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit)
+        .lean(),
+      Message.countDocuments(query),
+    ]);
+
+    res.status(200).json({
+      success: true,
+      messages,
+      pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
+    });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }

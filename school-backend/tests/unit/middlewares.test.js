@@ -1,10 +1,15 @@
 const jwt = require("jsonwebtoken");
 
 jest.mock("../../models/User", () => ({ findById: jest.fn() }));
+jest.mock("../../utils/tokenManager", () => ({
+  addToBlacklist: jest.fn(),
+  isTokenBlacklisted: jest.fn(),
+}));
+
 const User = require("../../models/User");
 const auth = require("../../middlewares/auth");
 const checkRole = require("../../middlewares/role");
-const { addToBlacklist, blacklistedTokens } = require("../../utils/tokenManager");
+const { isTokenBlacklisted } = require("../../utils/tokenManager");
 
 const mockRes = () => {
   const res = {};
@@ -26,7 +31,7 @@ const run = async (authorization) => {
 
 describe("middlewares/auth", () => {
   beforeEach(() => {
-    blacklistedTokens.clear();
+    jest.clearAllMocks();
     jest.spyOn(console, "error").mockImplementation(() => {});
   });
   afterEach(() => jest.restoreAllMocks());
@@ -69,7 +74,7 @@ describe("middlewares/auth", () => {
 
   test("401 pour un jeton révoqué", async () => {
     const token = sign();
-    addToBlacklist(token, Date.now() + 60_000);
+    isTokenBlacklisted.mockResolvedValue(true);
     const { res, next } = await run(`Bearer ${token}`);
 
     expect(res.status).toHaveBeenCalledWith(401);
@@ -85,6 +90,7 @@ describe("middlewares/auth", () => {
 
   test("401 si l'utilisateur n'existe plus", async () => {
     User.findById.mockResolvedValue(null);
+    isTokenBlacklisted.mockResolvedValue(false);
     const { res, next } = await run(`Bearer ${sign()}`);
 
     expect(res.status).toHaveBeenCalledWith(401);
@@ -92,6 +98,7 @@ describe("middlewares/auth", () => {
   });
 
   test("500 si la base est indisponible", async () => {
+    isTokenBlacklisted.mockResolvedValue(false);
     User.findById.mockRejectedValue(new Error("base indisponible"));
     const { res, next } = await run(`Bearer ${sign()}`);
 
@@ -101,6 +108,7 @@ describe("middlewares/auth", () => {
 
   test("jeton valide : req.user est renseigné avec le rôle de la base et next() est appelé", async () => {
     User.findById.mockResolvedValue({ _id: "u1", role: "parent" });
+    isTokenBlacklisted.mockResolvedValue(false);
     const { req, res, next } = await run(`Bearer ${sign({ id: "u1", role: "admin" })}`);
 
     expect(next).toHaveBeenCalledTimes(1);

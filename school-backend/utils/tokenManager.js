@@ -1,34 +1,18 @@
-const blacklistedTokens = new Map();
+const RevokedToken = require("../models/RevokedToken");
 
-const addToBlacklist = (token, expiresAt) => {
-  blacklistedTokens.set(token, expiresAt);
+const addToBlacklist = async (token, expiresAt) => {
+  const tokenHash = RevokedToken.hashToken(token);
+  const expiresAtDate = new Date(expiresAt);
+  await RevokedToken.create({ tokenHash, expiresAt: expiresAtDate });
 };
 
-const isTokenBlacklisted = (token) => {
-  const expiresAt = blacklistedTokens.get(token);
-  if (expiresAt === undefined) return false;
-  if (expiresAt <= Date.now()) {
-    blacklistedTokens.delete(token);
-    return false;
-  }
-  return true;
+const isTokenBlacklisted = async (token) => {
+  const tokenHash = RevokedToken.hashToken(token);
+  const doc = await RevokedToken.findOne({ tokenHash });
+  return !!doc;
 };
-
-const cleanExpiredTokens = () => {
-  const now = Date.now();
-  for (const [token, expiresAt] of blacklistedTokens.entries()) {
-    if (typeof expiresAt !== "number" || expiresAt <= now) {
-      blacklistedTokens.delete(token);
-    }
-  }
-};
-
-const cleanupTimer = setInterval(cleanExpiredTokens, 3600000);
-cleanupTimer.unref();
 
 module.exports = {
-  blacklistedTokens,
   addToBlacklist,
   isTokenBlacklisted,
-  cleanExpiredTokens,
 };

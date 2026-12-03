@@ -112,11 +112,24 @@ exports.supprimerAbsence = async (req, res) => {
 
 exports.listerAbsences = async (req, res) => {
   try {
-    const absences = await Absence.find()
-      .populate("idmatiere", "nom")
-      .populate("ideleve", "nom prenom");
+    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 20));
+    const skip = (page - 1) * limit;
 
-    res.status(200).json({ success: true, absences });
+    const [absences, total] = await Promise.all([
+      Absence.find()
+        .skip(skip)
+        .limit(limit)
+        .populate("idmatiere", "nom")
+        .populate("ideleve", "nom prenom"),
+      Absence.countDocuments(),
+    ]);
+
+    res.status(200).json({
+      success: true,
+      absences,
+      pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
+    });
   } catch (error) {
     res.status(500).json({
       success: false,

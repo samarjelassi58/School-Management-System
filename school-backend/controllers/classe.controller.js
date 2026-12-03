@@ -41,16 +41,23 @@ exports.createClasse = async (req, res) => {
 
 exports.listClasses = async (req, res) => {
   try {
-    // Get all classes with populated students (enfants)
-    const classes = await Classe.find()
-      .populate({
-        path: "enfants",
-        select: "nom prenom dateNaissance", // Only include these student fields
-        options: { sort: { nom: 1 } }, // Sort students by name
-      })
-      .sort({ nom: 1 }); // Sort classes by name
+    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 20));
+    const skip = (page - 1) * limit;
 
-    // Format the response
+    const [classes, total] = await Promise.all([
+      Classe.find()
+        .skip(skip)
+        .limit(limit)
+        .populate({
+          path: "enfants",
+          select: "nom prenom dateNaissance",
+          options: { sort: { nom: 1 } },
+        })
+        .sort({ nom: 1 }),
+      Classe.countDocuments(),
+    ]);
+
     const formattedClasses = classes.map((classe) => ({
       _id: classe._id,
       nom: classe.nom,
@@ -65,8 +72,8 @@ exports.listClasses = async (req, res) => {
 
     res.status(200).json({
       success: true,
-      count: classes.length,
       classes: formattedClasses,
+      pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
     });
   } catch (error) {
     res.status(500).json({
