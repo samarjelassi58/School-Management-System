@@ -615,7 +615,7 @@ flowchart LR
     style MsgRead fill:#90EE90
     style MsgMark fill:#87CEEB
     style MsgReply fill:#90EE90
-    style MsgOpen fill:#90EE90
+    style MsgOpen fill:#FFB6C6
 ```
 
 ## 10. Travaux réalisés et limites
