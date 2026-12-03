@@ -329,6 +329,8 @@ flowchart LR
         A6[Consultation des matières]
         A7[Lecture des absences propres ou de ses enfants]
         A8[Lecture des résultats propres ou de ses enfants]
+        A9[Lecture des annonces filtrées par rôle]
+        A10[Messagerie parent : envoi, lecture, réponse sur son fil, marquage lu]
     end
 
     subgraph Admin["Admin : auth.js + role.js"]
@@ -340,6 +342,8 @@ flowchart LR
         D6[POST /admin/add]
         D7[POST /admin/register/admin]
         D8[Gestion des résultats]
+        D9[Création et suppression d'annonces]
+        D10[Messagerie : ouvrir un fil, répondre, tout lire]
     end
 ```
 
@@ -441,7 +445,7 @@ leurs principaux comportements, y compris les erreurs et les conflits :
 | [absence.test.js](./tests/integration/absence.test.js) | Ajout et cumul, lectures, retrait partiel et suppression d'absences. |
 | [resultat.test.js](./tests/integration/resultat.test.js) | Gestion des notes, moyennes, validations et protection contre les doublons. |
 | [annonce.test.js](./tests/integration/annonce.test.js) | Création d'annonces générales et par classe, suppression, filtrage par rôle (admin voit tout, élève/parent voient selon leur contexte). |
-| [message.test.js](./tests/integration/message.test.js) | Envoi de messages parents, réponse admin, lecture et marquage comme lu, avec refus d'accès pour élève. |
+| [message.test.js](./tests/integration/message.test.js) | Ouverture de fils (parent et admin), réponses des deux côtés, marquage comme lu, refus d'accès pour élève et autre parent. |
 | [health.test.js](./tests/integration/health.test.js) | Réponse de santé lorsque la base est connectée. |
 | [authorization.test.js](./tests/integration/authorization.test.js) | Matrice des routes : authentification, rôles, propriété et absence récursive de champs de mot de passe dans les réponses de succès. |
 | [scenarios.test.js](./tests/integration/scenarios.test.js) | Parcours CRUD, refus d'accès, déconnexion et lecture des résultats par l'élève et son parent. |
@@ -542,6 +546,8 @@ flowchart TD
     Parent -->|POST /api/message<br/>{ objet, contenu }| SendMsg["Envoyer message<br/>201 success"]
     SendMsg -->|Stocké| DB2["Message<br/>parent, objet,<br/>echanges[0] = premier échange,<br/>lu=false, createdAt"]
     
+    Admin -->|POST /api/message/admin<br/>{ parentId, objet, contenu }| OpenMsg["Ouvrir un fil<br/>201 success"]
+    OpenMsg -->|Stocké dans le même Message| DB2
     Admin -->|GET /api/message| ReadAll["Admin voit TOUS<br/>les messages avec fils"]
     Parent -->|GET /api/message| ReadOwn["Parent voit<br/>SES messages avec fils"]
     
@@ -551,12 +557,16 @@ flowchart TD
     Admin -->|POST /api/message/:id/reponse<br/>{ contenu }| Reply["Ajouter réponse admin<br/>200 success"]
     Reply -->|Mise à jour| DB2Update["Message<br/>echanges.push nouveau"]
     
+    Parent -->|POST /api/message/:id/reponse<br/>{ contenu }| ReplyParent["Réponse parent sur son fil<br/>200 success"]
+    ReplyParent -->|Mise à jour| DB2Update
     Parent -->|PATCH /api/message/:id/lu| MarkRead["Marquer comme lu<br/>200 success"]
     MarkRead -->|Mise à jour| DB2Read["Message<br/>lu=true"]
     
     Mobile -->|Affiche| DB2Read
     
     style SendMsg fill:#90EE90
+    style OpenMsg fill:#90EE90
+    style ReplyParent fill:#90EE90
     style Reply fill:#90EE90
     style MarkRead fill:#87CEEB
     style DB2 fill:#E6E6FA
@@ -592,7 +602,10 @@ flowchart LR
     Student -->|✗| MsgRead
     
     Admin -->|✓ Répondre| MsgReply["POST /api/message/:id/reponse"]
-    Parent -->|✗| MsgReply
+    Admin -->|✓ Ouvrir un fil| MsgOpen["POST /api/message/admin"]
+    Parent -->|✗| MsgOpen
+    Student -->|✗| MsgOpen
+    Parent -->|✓ Sur son fil| MsgReply
     Student -->|✗| MsgReply
     
     style AnnCreate fill:#FFB6C6
@@ -602,6 +615,7 @@ flowchart LR
     style MsgRead fill:#90EE90
     style MsgMark fill:#87CEEB
     style MsgReply fill:#FFB6C6
+    style MsgOpen fill:#90EE90
 ```
 
 ## 10. Travaux réalisés et limites
@@ -618,7 +632,7 @@ flowchart LR
 | Données sensibles | Exclusion de `motDePasse` à la sérialisation des modèles et vérifications récursives des réponses. |
 | Contrat API | Traduction de messages et documentation des formats existants. Le changement de format des réponses a été annulé pour préserver les clients. Voir [api-consistency.md](./docs/api-consistency.md). |
 | Annonces | Modèle avec classe optionnelle, filtrage par rôle (admin/élève/parent), 3 routes CRUD. |
-| Messagerie | Parent → admin en fil de discussion, chaque message contient un array d'échanges (parent + réponses admin), marquage comme lu, 4 routes. |
+| Messagerie | Fils de discussion bidirectionnels parent ↔ admin (échanges), ouverture par l'admin, réponse du parent sur son fil, marquage comme lu, 5 routes. |
 | CI et couverture | Tests et seuils automatisés dans GitHub Actions ; ajout de cas d'erreur dans les contrôleurs. |
 | Hygiène et documentation | Variables documentées, fichiers générés ignorés et [rapport de bugs](./docs/rapport-bugs.md). |
 | Rapport des tests API | Commande dédiée produisant les résultats d'intégration en HTML, distincte du rapport de couverture. |
