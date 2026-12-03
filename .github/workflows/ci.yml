@@ -1,5 +1,4 @@
-# Backend Testing Workflow
-name: Tests du backend
+name: Backend Tests
 
 on:
   push:
@@ -50,4 +49,3 @@ jobs:
           name: couverture-backend
           path: school-backend/coverage/
           if-no-files-found: warn
-
