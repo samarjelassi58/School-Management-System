@@ -2,6 +2,7 @@ const minimumCoverage = { branches: 80, functions: 80, lines: 80, statements: 80
 
 module.exports = {
   testEnvironment: "node",
+  testTimeout: 30000,
   clearMocks: true,
   collectCoverageFrom: [
     "controllers/**/*.js",
@@ -30,7 +31,6 @@ module.exports = {
       testMatch: ["<rootDir>/tests/integration/**/*.test.js"],
       setupFiles: ["<rootDir>/tests/helpers/env.js"],
       setupFilesAfterEnv: ["<rootDir>/tests/helpers/setup-db.js"],
-      testTimeout: 30000,
     },
   ],
 };

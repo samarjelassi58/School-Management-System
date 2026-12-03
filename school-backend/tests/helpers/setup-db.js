@@ -12,6 +12,6 @@ require("../../models/Absence");
 require("../../models/Emploi");
 require("../../models/Message");
 
-beforeAll(connectTestDb);
-afterEach(clearTestDb);
-afterAll(closeTestDb);
+beforeAll(connectTestDb, 180000);
+afterEach(clearTestDb, 30000);
+afterAll(closeTestDb, 30000);
