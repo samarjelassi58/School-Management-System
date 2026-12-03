@@ -160,6 +160,11 @@ const ROUTES = [
   { method: "get", template: "/api/annonce", roles: TOUS, owner: null, status: 200, url: () => "/api/annonce" },
   { method: "delete", template: "/api/annonce/:id", roles: ADMIN, owner: null, status: 200, url: (s, c) => `/api/annonce/${c.annonce._id}` },
 
+  { method: "post", template: "/api/rendezVous", roles: ["parent"], owner: "parent", status: 201, url: () => "/api/rendezVous", body: (s) => ({ studentId: s.eleve._id, dateSouhaitee: new Date().toISOString(), creneauSouhaite: "Matin", motif: "Motif test" }) },
+  { method: "get", template: "/api/rendezVous", roles: ADMIN, owner: null, status: 200, url: () => "/api/rendezVous" },
+  { method: "get", template: "/api/rendezVous/parent/:id", roles: ["admin", "parent"], owner: "parent", status: 200, url: (s) => `/api/rendezVous/parent/${s.parent._id}` },
+  { method: "patch", template: "/api/rendezVous/:id", roles: ADMIN, owner: null, status: 200, send: (token, s) => call("post", "/api/rendezVous", { token: tokenFor(s.parent), body: { studentId: s.eleve._id, dateSouhaitee: new Date().toISOString(), creneauSouhaite: "Matin", motif: "Motif test" } }).then((r) => call("patch", `/api/rendezVous/${r.body.data._id}`, { token, body: { statut: "confirme" } })) },
+
   { method: "post", template: "/api/message", roles: ["parent"], owner: null, status: 201, url: () => "/api/message", body: () => ({ objet: "Test", contenu: "Test message" }) },
   { method: "post", template: "/api/message/admin", roles: ADMIN, owner: null, status: 201, url: (s) => "/api/message/admin", body: (s) => ({ parentId: s.parent._id, objet: "Test admin", contenu: "Message admin" }) },
   { method: "get", template: "/api/message", roles: ["admin", "parent"], owner: null, status: 200, url: () => "/api/message" },

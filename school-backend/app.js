@@ -1,7 +1,7 @@
 require("dotenv").config();
 
 if (!process.env.JWT_SECRET) {
-  throw new Error("JWT_SECRET doit Ãªtre configurÃ© avant de dÃ©marrer le backend.");
+  throw new Error("JWT_SECRET doit être configuré avant de démarrer le backend.");
 }
 
 const express = require("express");
@@ -19,6 +19,7 @@ const absenceRoutes = require("./routes/absence.routes");
 const resultatRoutes = require("./routes/resultat.routes");
 const messageRoutes = require("./routes/message.routes");
 const annonceRoutes = require("./routes/annonce.routes");
+const rendezVousRoutes = require("./routes/rendezVous.routes");
 
 const allowedOrigins = [
   "http://localhost:8081",
@@ -32,11 +33,11 @@ app.use(express.json({ limit: "1mb" }));
 app.use(
   cors({
     origin: function (origin, callback) {
-      // Autorise les requÃªtes sans origine (applications mobiles, Postman)
+      // Autorise les requêtes sans origine (applications mobiles, Postman)
       if (!origin) return callback(null, true);
 
       if (allowedOrigins.indexOf(origin) === -1) {
-const msg = `La politique CORS du site n'autorise pas l'accÃ¨s Ã  partir de ${origin}`;
+const msg = `La politique CORS du site n'autorise pas l'accès à partir de ${origin}`;
         return callback(new Error(msg), false);
       }
       return callback(null, true);
@@ -58,6 +59,7 @@ app.use("/api/absence", absenceRoutes);
 app.use("/api/resultat", resultatRoutes);
 app.use("/api/message", messageRoutes);
 app.use("/api/annonce", annonceRoutes);
+app.use("/api/rendezvous", rendezVousRoutes);
 
 app.use("/uploads", express.static(process.env.UPLOADS_DIR || path.join(__dirname, "uploads")));
 

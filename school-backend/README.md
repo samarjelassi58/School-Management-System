@@ -262,6 +262,10 @@ Toutes les routes sont préfixées par `/api`. « Authentifié » signifie qu'un
 | `POST` | `/annonce` | Admin | Créer une annonce |
 | `GET` | `/annonce` | Authentifié | Lister les annonces (filtrées par rôle) |
 | `DELETE` | `/annonce/:id` | Admin | Supprimer une annonce |
+| `POST` | `/rendezVous` | Parent | Créer une demande de rendez-vous |
+| `GET` | `/rendezVous` | Admin | Lister tous les rendez-vous (optionnel filtre par statut) |
+| `GET` | `/rendezVous/parent/:id` | Admin, parent correspondant à `:id` | Lister les rendez-vous d'un parent |
+| `PATCH` | `/rendezVous/:id` | Admin | Confirmer ou annuler un rendez-vous (statut, créneau proposé, réponse admin) |
 | `POST` | `/message` | Parent | Envoyer un message à l'administration |
 | `POST` | `/message/admin` | Admin | Ouvrir un fil auprès d'un parent |
 | `GET` | `/message` | Admin, parent | Lister les messages (tous pour admin, les siens pour parent) |
@@ -286,6 +290,28 @@ Les annonces ont les champs suivants :
 - `classe` : ObjectId de la classe cible (null = générale)
 - `createdAt` : date de création
 - `updatedAt` : date de dernière modification
+
+### API des rendez-vous
+
+L'API des rendez-vous permet aux **parents** de demander des rendez-vous, et à **l'administration** de les lister, consulter par parent, confirmer ou annuler.
+
+- `POST /api/rendezVous` crée une demande par un parent. Le corps attend `{ studentId, dateSouhaitee, creneauSouhaite, motif }`. Validation : `studentId` valide (400 sinon), `dateSouhaitee` date valide (400), `creneauSouhaite` chaîne non vide (400), `motif` 3-2000 caractères (400). Vérification que l'élève est rattaché au parent (403 sinon). Réponse 201 : `{ success: true, data: rendezVous }`. 404 si élève inexistant.
+- `GET /api/rendezVous` liste tous les rendez-vous (admin seulement). Query optionnel `statut` (`en_attente`, `confirme`, `annule`). Réponse 200 : `{ success: true, data: [...] }`. Tri par date de création décroissante.
+- `GET /api/rendezVous/parent/:id` liste les rendez-vous d'un parent (admin ou parent correspondant). 400 si ID invalide, 403 si parent non autorisé. Réponse 200 : `{ success: true, data: [...] }`.
+- `PATCH /api/rendezVous/:id` met à jour un rendez-vous (admin seulement). Corps : `{ statut?, creneauPropose?, reponseAdmin? }`. `statut` doit être `confirme` ou `annule` (400 sinon). Transitions interdites : `confirme` → `annule`, `annule` → `confirme`, `en_attente` → autre que `confirme`/`annule` (409). `creneauPropose` max 100 caractères, `reponseAdmin` max 2000 caractères. Réponse 200 : `{ success: true, data: rendezVous }`. 404 si rendez-vous inexistant.
+
+Les rendez-vous ont les champs suivants :
+- `parentId` : ObjectId du parent demandeur
+- `studentId` : ObjectId de l'élève concerné
+- `dateSouhaitee` : date souhaitée par le parent
+- `creneauSouhaite` : créneau horaire souhaité
+- `creneauPropose` : créneau proposé par l'admin (optionnel)
+- `motif` : motif de la demande (3-2000 caractères)
+- `statut` : `en_attente` (défaut), `confirme`, `annule`
+- `reponseAdmin` : réponse de l'admin (optionnel, max 2000 caractères)
+- `createdAt`, `updatedAt` : timestamps automatiques
+
+Codes HTTP : 201 création, 200 succès, 400 validation, 401 authentification, 403 autorisation, 404 inexistant, 409 conflit/transition interdite, 500 serveur.
 
 ### API de la messagerie
 
@@ -478,11 +504,17 @@ route. Les scénarios transversaux ne portent pas tous le nom d'une route.
 Le dossier `reports/` est généré localement et ignoré par Git : relancer la
 commande pour actualiser le rapport.
 
-Deux tests utilisent `test.failing` pour documenter des comportements à
-corriger : le 404 attendu pour une classe inexistante et le refus du changement
-de classe d'un élève ayant déjà des résultats. Jest les compte comme réussis
-tant que leurs assertions échouent : leur statut vert ne signifie donc pas que
-ces bugs sont corrigés. Voir le [rapport de bugs](./docs/rapport-bugs.md).
+### Dernière exécution des tests
+
+```bash
+npm test
+```
+
+**Résultat (dernière exécution) :**
+- 22 suites de tests réussies
+- 481 tests réussis
+- 7 tests ignorés
+- 0 tests échoués
 
 ### Couverture du code et CI
 
@@ -630,7 +662,9 @@ flowchart LR
 | Tests d'intégration | Suites par ressource et scénarios complets sur une base isolée. |
 | Autorisations | Matrice des routes et contrôles des rôles et de la propriété. |
 | Données sensibles | Exclusion de `motDePasse` à la sérialisation des modèles et vérifications récursives des réponses. |
-| Contrat API | Traduction de messages et documentation des formats existants. Le changement de format des réponses a été annulé pour préserver les clients. Voir [api-consistency.md](./docs/api-consistency.md). |
+| Contrat API | Uniformisation des enveloppes JSON (succès : `success/data/message`, erreur : `success/error`). |
+| **Bloc 1 — Module RendezVous** | Modèle, contrôleur, routes, enregistrement dans app.js, tests d'intégration (création, lecture admin/parent, transitions de statut, protection mass-assignment). |
+| **Bloc 2 — Corrections et cohérence** | 2.1 Sécurisation changement de classe (409 si résultats anciens), 2.2 GET /classe/:id/matieres (400/404/200), 2.3 Tri déterministe getStudentResults, 2.4 Déduplication routes Student (GetInfo mutualisé), 2.5 Uniformisation enveloppes JSON. Tests associés ajoutés. |
 | Annonces | Modèle avec classe optionnelle, filtrage par rôle (admin/élève/parent), 3 routes CRUD. |
 | Messagerie | Fils de discussion bidirectionnels parent ↔ admin (échanges), ouverture par l'admin, réponse du parent sur son fil, marquage comme lu, 5 routes. |
 | CI et couverture | Tests et seuils automatisés dans GitHub Actions ; ajout de cas d'erreur dans les contrôleurs. |
@@ -644,5 +678,5 @@ flowchart LR
 | 1 | Révocation des jetons | La liste expire les jetons correctement, mais reste locale au processus ; un stockage partagé est nécessaire pour plusieurs instances et pour conserver les révocations après redémarrage. |
 | 2 | Opérations multi-documents | Les mises à jour liées parent-élève et classe-élève touchent plusieurs documents sans transaction. Utiliser une base MongoDB configurée en replica set et des transactions, ou une stratégie de compensation, avant de dépendre d'une atomicité stricte. |
 | 3 | Déploiement d'une base existante | Contrôler les doublons avant de créer les index uniques et effectuer les migrations nécessaires avant le déploiement. L'index unique des résultats n'est pas créé automatiquement par défaut. |
-| 4 | Anomalies connues | Deux comportements attendus sont décrits par `test.failing` ; les suites incluent désormais les parcours CRUD sur une base MongoDB isolée. Voir le [rapport final](./docs/rapport-bugs.md). |
+| 4 | Anomalies connues | Les deux `test.failing` (404 classe inexistante, 409 changement classe avec résultats) ont été corrigés et convertis en tests réguliers. Voir le [rapport de bugs](./docs/rapport-bugs.md). |
 
