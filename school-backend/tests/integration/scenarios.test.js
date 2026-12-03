@@ -95,7 +95,11 @@ describe("scénario : cycle CRUD complet (admin)", () => {
       const response = await request(app).delete(route).set(auth(token));
       expect(response.status).toBe(200);
     }
+<<<<<<< HEAD
   }, 20000);
+=======
+  });
+>>>>>>> origin/main
 });
 
 describe("scénario : contrôle d'accès", () => {

@@ -18,7 +18,10 @@ const matiereRoutes = require("./routes/matiere.routes");
 const absenceRoutes = require("./routes/absence.routes");
 const resultatRoutes = require("./routes/resultat.routes");
 const messageRoutes = require("./routes/message.routes");
+<<<<<<< HEAD
 const annonceRoutes = require("./routes/annonce.routes");
+=======
+>>>>>>> origin/main
 
 const allowedOrigins = [
   "http://localhost:8081",
@@ -57,7 +60,10 @@ app.use("/api/matiere", matiereRoutes);
 app.use("/api/absence", absenceRoutes);
 app.use("/api/resultat", resultatRoutes);
 app.use("/api/message", messageRoutes);
+<<<<<<< HEAD
 app.use("/api/annonce", annonceRoutes);
+=======
+>>>>>>> origin/main
 
 app.use("/uploads", express.static(process.env.UPLOADS_DIR || path.join(__dirname, "uploads")));
 

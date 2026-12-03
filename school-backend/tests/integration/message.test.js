@@ -11,6 +11,7 @@ beforeEach(async () => {
   ({ user: student, token: studentToken } = await createUserWithToken("eleve"));
 });
 
+<<<<<<< HEAD
 describe("POST /api/message/admin", () => {
   test("cas nominal : admin ouvre un fil", async () => {
     const response = await call("post", "/api/message/admin", {
@@ -95,6 +96,8 @@ describe("POST /api/message/admin", () => {
   });
 });
 
+=======
+>>>>>>> origin/main
 describe("POST /api/message", () => {
   test("cas nominal : parent crée un message", async () => {
     const response = await call("post", "/api/message", {
@@ -109,9 +112,13 @@ describe("POST /api/message", () => {
     expect(response.body.success).toBe(true);
     expect(response.body.message.objet).toBe("Demande de réunion");
     expect(response.body.message.parent._id).toBe(parent._id.toString());
+<<<<<<< HEAD
     expect(response.body.message.echanges).toHaveLength(1);
     expect(response.body.message.echanges[0].role).toBe("parent");
     expect(response.body.message.echanges[0].contenu).toBe("Je souhaiterais prendre rendez-vous pour discuter du bulletin.");
+=======
+    expect(response.body.message.auteur).toBeNull();
+>>>>>>> origin/main
     expect(response.body.message.lu).toBe(false);
   });
 
@@ -185,6 +192,7 @@ describe("GET /api/message", () => {
     msg1 = await Message.create({
       parent: parent._id,
       objet: "Message 1",
+<<<<<<< HEAD
       echanges: [
         {
           auteur: parent._id,
@@ -192,10 +200,14 @@ describe("GET /api/message", () => {
           contenu: "Contenu 1",
         },
       ],
+=======
+      contenu: "Contenu 1",
+>>>>>>> origin/main
     });
     msg2 = await Message.create({
       parent: parent._id,
       objet: "Message 2",
+<<<<<<< HEAD
       echanges: [
         {
           auteur: parent._id,
@@ -208,6 +220,10 @@ describe("GET /api/message", () => {
           contenu: "Réponse admin",
         },
       ],
+=======
+      contenu: "Contenu 2",
+      auteur: admin._id,
+>>>>>>> origin/main
     });
   });
 
@@ -253,6 +269,7 @@ describe("POST /api/message/:id/reponse", () => {
     msg = await Message.create({
       parent: parent._id,
       objet: "Question",
+<<<<<<< HEAD
       echanges: [
         {
           auteur: parent._id,
@@ -260,6 +277,9 @@ describe("POST /api/message/:id/reponse", () => {
           contenu: "Contenu",
         },
       ],
+=======
+      contenu: "Contenu",
+>>>>>>> origin/main
     });
   });
 
@@ -271,6 +291,7 @@ describe("POST /api/message/:id/reponse", () => {
 
     expect(response.status).toBe(200);
     expect(response.body.success).toBe(true);
+<<<<<<< HEAD
     expect(response.body.message.echanges).toHaveLength(2);
     expect(response.body.message.echanges[1].role).toBe("admin");
     expect(response.body.message.echanges[1].contenu).toBe("Voici la réponse de l'admin.");
@@ -303,6 +324,10 @@ describe("POST /api/message/:id/reponse", () => {
 
     expect(response.status).toBe(200);
     expect(response.body.message.echanges).toHaveLength(3);
+=======
+    expect(response.body.message.auteur._id).toBe(admin._id.toString());
+    expect(response.body.message.contenu).toBe("Voici la réponse de l'admin.");
+>>>>>>> origin/main
   });
 
   test("400 : contenu invalide", async () => {
@@ -314,10 +339,27 @@ describe("POST /api/message/:id/reponse", () => {
     expect(response.status).toBe(400);
   });
 
+<<<<<<< HEAD
   test("403 : autre parent ne peut pas répondre", async () => {
     const anotherParent = (await createUserWithToken("parent")).token;
     const response = await call("post", `/api/message/${msg._id}/reponse`, {
       token: anotherParent,
+=======
+  test("400 : message déjà répondu", async () => {
+    await Message.updateOne({ _id: msg._id }, { auteur: admin._id });
+
+    const response = await call("post", `/api/message/${msg._id}/reponse`, {
+      token: adminToken,
+      body: { contenu: "Deuxième réponse" },
+    });
+
+    expect(response.status).toBe(400);
+  });
+
+  test("403 : parent ne peut pas répondre", async () => {
+    const response = await call("post", `/api/message/${msg._id}/reponse`, {
+      token: parentToken,
+>>>>>>> origin/main
       body: { contenu: "Réponse" },
     });
 
@@ -342,6 +384,7 @@ describe("POST /api/message/:id/reponse", () => {
     expect(response.status).toBe(404);
   });
 
+<<<<<<< HEAD
   test("400 : id invalide", async () => {
     const response = await call("post", `/api/message/${INVALID_ID}/reponse`, {
       token: adminToken,
@@ -351,6 +394,8 @@ describe("POST /api/message/:id/reponse", () => {
     expect(response.status).toBe(400);
   });
 
+=======
+>>>>>>> origin/main
   test("401 : sans jeton", async () => {
     const response = await call("post", `/api/message/${msg._id}/reponse`, {
       body: { contenu: "Réponse" },
@@ -358,6 +403,7 @@ describe("POST /api/message/:id/reponse", () => {
 
     expect(response.status).toBe(401);
   });
+<<<<<<< HEAD
 
   test("premier échange reste intact après réponse", async () => {
     const msgBefore = await Message.findById(msg._id);
@@ -373,6 +419,8 @@ describe("POST /api/message/:id/reponse", () => {
     expect(msgAfter.echanges[0].role).toBe(premierEchange.role);
     expect(msgAfter.echanges[0].contenu).toBe(premierEchange.contenu);
   });
+=======
+>>>>>>> origin/main
 });
 
 describe("PATCH /api/message/:id/lu", () => {
@@ -382,6 +430,7 @@ describe("PATCH /api/message/:id/lu", () => {
     msg = await Message.create({
       parent: parent._id,
       objet: "Message",
+<<<<<<< HEAD
       echanges: [
         {
           auteur: parent._id,
@@ -389,6 +438,9 @@ describe("PATCH /api/message/:id/lu", () => {
           contenu: "Contenu",
         },
       ],
+=======
+      contenu: "Contenu",
+>>>>>>> origin/main
     });
   });
 
@@ -436,6 +488,7 @@ describe("PATCH /api/message/:id/lu", () => {
     expect(response.status).toBe(404);
   });
 
+<<<<<<< HEAD
   test("400 : id invalide", async () => {
     const response = await call("patch", `/api/message/${INVALID_ID}/lu`, {
       token: parentToken,
@@ -444,6 +497,8 @@ describe("PATCH /api/message/:id/lu", () => {
     expect(response.status).toBe(400);
   });
 
+=======
+>>>>>>> origin/main
   test("401 : sans jeton", async () => {
     const response = await call("patch", `/api/message/${msg._id}/lu`);
 

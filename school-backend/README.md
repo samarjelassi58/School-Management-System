@@ -13,7 +13,11 @@ flowchart TB
 
     subgraph Backend[API REST Express]
         Server[app.js / server.js<br/>CORS, JSON, port 5000]
+<<<<<<< HEAD
         Routes[Routes<br/>12 modules sous /api]
+=======
+        Routes[Routes<br/>10 modules sous /api]
+>>>>>>> origin/main
         Auth[auth.js<br/>JWT, routes protégées]
         Role[role.js<br/>Rôle requis si nécessaire]
         Controllers[Contrôleurs métier]
@@ -145,7 +149,10 @@ erDiagram
     Matiere {
         string nom
         number coefficient
+<<<<<<< HEAD
         number chargeHoraire
+=======
+>>>>>>> origin/main
         ObjectId[] classes
     }
     Emploi {
@@ -166,6 +173,7 @@ erDiagram
         number moyenne
     }
     Message {
+<<<<<<< HEAD
         ObjectId parent
         string objet
         Echange[] echanges
@@ -185,6 +193,13 @@ erDiagram
         ObjectId classe
         date createdAt
         date updatedAt
+=======
+        ObjectId expéditeur
+        ObjectId destinataire
+        string contenu
+        boolean lu
+        date dateEnvoi
+>>>>>>> origin/main
     }
 
     User ||--o| Admin : "discriminateur"
@@ -198,19 +213,27 @@ erDiagram
     Matiere ||--o{ Absence : "matiere"
     Student ||--o{ Resultat : "resultats"
     Matiere ||--o{ Resultat : "matiere"
+<<<<<<< HEAD
     User ||--o{ Message : "parent"
     Message ||--o{ Echange : "echanges"
     Echange }o--o| User : "auteur"
     User ||--o{ Annonce : "auteur"
     Classe ||--o{ Annonce : "classe"
+=======
+    User ||--o{ Message : "expéditeur"
+    User ||--o{ Message : "destinataire"
+>>>>>>> origin/main
 ```
 
 `Admin`, `Parent` et `Student` sont des discriminateurs de `User` et partagent donc sa collection MongoDB. Les rôles utilisés sont `admin`, `parent` et `eleve`.
 
 Le mot de passe est exclu des requêtes Mongoose par défaut et n'est sélectionné explicitement que pour la connexion. Un middleware `pre("save")` sur le modèle `User` hache les mots de passe modifiés avant leur enregistrement, y compris pour les discriminateurs. Les notes sont sur 20 ; la moyenne d'une matière est la moyenne simple de `note1` et `note2`, puis la moyenne générale est pondérée par les coefficients des matières.
 
+<<<<<<< HEAD
 Les `Matiere` disposent d'un champ optionnel `chargeHoraire` (entier de 1 à 1000 heures par trimestre) ; les matières existantes sans ce champ restent accessibles en lecture. Les `Message` sont des fils de communication entre un parent et l'administration : chaque fil contient un array d'échanges (parent + réponses admin), et le parent peut les marquer comme lus. Les `Annonce` sont créées par un admin, avec un titre, un contenu, et une classe optionnelle (null = générale) ; elles sont filtrées à la lecture selon le rôle de l'utilisateur.
 
+=======
+>>>>>>> origin/main
 ## 6. Routes disponibles
 
 Toutes les routes sont préfixées par `/api`. « Authentifié » signifie qu'un jeton est attendu dans `Authorization: Bearer <token>`. Les contrôles d'accès ci-dessous décrivent les middlewares actuellement configurés.
@@ -259,6 +282,7 @@ Toutes les routes sont préfixées par `/api`. « Authentifié » signifie qu'un
 | `PUT` | `/resultat/:id` | Admin | Modifier les notes d'un résultat |
 | `DELETE` | `/resultat/:id` | Admin | Supprimer un résultat |
 | `GET` | `/health` | Public | Vérifier que le serveur répond |
+<<<<<<< HEAD
 | `POST` | `/annonce` | Admin | Créer une annonce |
 | `GET` | `/annonce` | Authentifié | Lister les annonces (filtrées par rôle) |
 | `DELETE` | `/annonce/:id` | Admin | Supprimer une annonce |
@@ -310,6 +334,31 @@ Les messages ont la structure suivante :
 - `createdAt` : date de création du fil (date du premier échange)
 
 Les codes HTTP sont : 201 pour création, 200 pour succès, 400 pour validation, 401 pour authentification manquante, 403 pour accès non autorisé, 404 pour ressource inexistante, 500 pour erreur serveur.
+=======
+| `POST` | `/message` | Parent | Envoyer un message à l'administration |
+| `GET` | `/message` | Admin, parent | Lister les messages (tous pour admin, les siens pour parent) |
+| `POST` | `/message/:messageId/reponse` | Admin | Répondre à un message |
+| `PATCH` | `/message/:messageId/lu` | Parent | Marquer un message comme lu |
+
+### API de la messagerie
+
+L'API de messagerie permet aux **parents** d'envoyer des messages à **l'administration** (par défaut, sans destinataire explicite). Un admin peut lire tous les messages et y répondre.
+
+- `POST /api/message` crée un message. Le corps attend `{ objet, contenu }`. L'`objet` doit avoir 3 à 120 caractères, le `contenu` 1 à 2000. La réponse 201 contient `{ success: true, message }` avec le message créé. Seuls les parents peuvent envoyer (403 pour élève/admin).
+- `GET /api/message` retourne tous les messages pour un admin ; pour un parent, retourne uniquement ses propres messages. Triés par date décroissante. 403 pour élève.
+- `POST /api/message/:messageId/reponse` répond à un message. Le corps attend `{ contenu }` (1 à 2000 caractères). La réponse 200 contient `{ success: true, message }` avec le message mis à jour (auteur = admin, contenu remplacé). 400 si le message a déjà reçu une réponse, 403 si ce n'est pas un admin, 404 si le message n'existe pas.
+- `PATCH /api/message/:messageId/lu` marque un message comme lu. La réponse 200 contient `{ success: true, message }`. Seul le parent propriétaire du message peut effectuer cette action (403 sinon).
+
+Les messages ont les champs suivants :
+- `parent` : ObjectId du parent (créateur)
+- `objet` : chaîne de 3 à 120 caractères
+- `contenu` : chaîne de 1 à 2000 caractères
+- `auteur` : ObjectId de l'admin qui a répondu (null jusqu'à la réponse)
+- `lu` : booléen (false par défaut)
+- `createdAt` : date de création du message
+
+Les codes HTTP sont : 201 pour création, 200 pour succès, 400 pour validation ou message déjà répondu, 401 pour authentification manquante, 403 pour accès non autorisé, 404 pour message inexistant, 500 pour erreur serveur.
+>>>>>>> origin/main
 
 ### Vue synthétique des accès
 
@@ -329,8 +378,11 @@ flowchart LR
         A6[Consultation des matières]
         A7[Lecture des absences propres ou de ses enfants]
         A8[Lecture des résultats propres ou de ses enfants]
+<<<<<<< HEAD
         A9[Lecture des annonces filtrées par rôle]
         A10[Messagerie parent : envoi, lecture, réponse sur son fil, marquage lu]
+=======
+>>>>>>> origin/main
     end
 
     subgraph Admin["Admin : auth.js + role.js"]
@@ -342,8 +394,11 @@ flowchart LR
         D6[POST /admin/add]
         D7[POST /admin/register/admin]
         D8[Gestion des résultats]
+<<<<<<< HEAD
         D9[Création et suppression d'annonces]
         D10[Messagerie : ouvrir un fil, répondre, tout lire]
+=======
+>>>>>>> origin/main
     end
 ```
 
@@ -444,8 +499,11 @@ leurs principaux comportements, y compris les erreurs et les conflits :
 | [parent.test.js](./tests/integration/parent.test.js) | Gestion des parents, recherche et associations avec leurs enfants. |
 | [absence.test.js](./tests/integration/absence.test.js) | Ajout et cumul, lectures, retrait partiel et suppression d'absences. |
 | [resultat.test.js](./tests/integration/resultat.test.js) | Gestion des notes, moyennes, validations et protection contre les doublons. |
+<<<<<<< HEAD
 | [annonce.test.js](./tests/integration/annonce.test.js) | Création d'annonces générales et par classe, suppression, filtrage par rôle (admin voit tout, élève/parent voient selon leur contexte). |
 | [message.test.js](./tests/integration/message.test.js) | Ouverture de fils (parent et admin), réponses des deux côtés, marquage comme lu, refus d'accès pour élève et autre parent. |
+=======
+>>>>>>> origin/main
 | [health.test.js](./tests/integration/health.test.js) | Réponse de santé lorsque la base est connectée. |
 | [authorization.test.js](./tests/integration/authorization.test.js) | Matrice des routes : authentification, rôles, propriété et absence récursive de champs de mot de passe dans les réponses de succès. |
 | [scenarios.test.js](./tests/integration/scenarios.test.js) | Parcours CRUD, refus d'accès, déconnexion et lecture des résultats par l'élève et son parent. |
@@ -508,6 +566,7 @@ du Runner. Exemple en ligne de commande, avec le serveur lancé :
 npx newman run postman/School-Management-System.postman_collection.json -e postman/School-Management-Local.postman_environment.json --folder "0 - Santé" --folder "1 - Authentification"
 ```
 
+<<<<<<< HEAD
 ## 9. Annonces et messagerie : flux détaillés
 
 ### Flux des annonces (admin → étudiants/parents)
@@ -619,6 +678,9 @@ flowchart LR
 ```
 
 ## 10. Travaux réalisés et limites
+=======
+## 9. Travaux réalisés et limites
+>>>>>>> origin/main
 
 ### Travaux réalisés
 
@@ -631,8 +693,11 @@ flowchart LR
 | Autorisations | Matrice des routes et contrôles des rôles et de la propriété. |
 | Données sensibles | Exclusion de `motDePasse` à la sérialisation des modèles et vérifications récursives des réponses. |
 | Contrat API | Traduction de messages et documentation des formats existants. Le changement de format des réponses a été annulé pour préserver les clients. Voir [api-consistency.md](./docs/api-consistency.md). |
+<<<<<<< HEAD
 | Annonces | Modèle avec classe optionnelle, filtrage par rôle (admin/élève/parent), 3 routes CRUD. |
 | Messagerie | Fils de discussion bidirectionnels parent ↔ admin (échanges), ouverture par l'admin, réponse du parent sur son fil, marquage comme lu, 5 routes. |
+=======
+>>>>>>> origin/main
 | CI et couverture | Tests et seuils automatisés dans GitHub Actions ; ajout de cas d'erreur dans les contrôleurs. |
 | Hygiène et documentation | Variables documentées, fichiers générés ignorés et [rapport de bugs](./docs/rapport-bugs.md). |
 | Rapport des tests API | Commande dédiée produisant les résultats d'intégration en HTML, distincte du rapport de couverture. |

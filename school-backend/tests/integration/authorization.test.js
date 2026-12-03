@@ -156,6 +156,7 @@ const ROUTES = [
   { method: "put", template: "/api/resultat/:id", roles: ADMIN, owner: null, status: 200, url: (s) => `/api/resultat/${s.resultat._id}`, body: () => ({ note1: 15 }) },
   { method: "delete", template: "/api/resultat/:id", roles: ADMIN, owner: null, status: 200, url: (s) => `/api/resultat/${s.resultat._id}` },
 
+<<<<<<< HEAD
   { method: "post", template: "/api/annonce", roles: ADMIN, owner: null, status: 201, url: () => "/api/annonce", body: () => ({ titre: "Annonce test", contenu: "Contenu test" }) },
   { method: "get", template: "/api/annonce", roles: TOUS, owner: null, status: 200, url: () => "/api/annonce" },
   { method: "delete", template: "/api/annonce/:id", roles: ADMIN, owner: null, status: 200, url: (s, c) => `/api/annonce/${c.annonce._id}` },
@@ -164,6 +165,11 @@ const ROUTES = [
   { method: "post", template: "/api/message/admin", roles: ADMIN, owner: null, status: 201, url: (s) => "/api/message/admin", body: (s) => ({ parentId: s.parent._id, objet: "Test admin", contenu: "Message admin" }) },
   { method: "get", template: "/api/message", roles: ["admin", "parent"], owner: null, status: 200, url: () => "/api/message" },
   { method: "post", template: "/api/message/:messageId/reponse", roles: ["admin", "parent"], owner: "parent", status: 200, url: (s) => `/api/message/${s.messageParent._id}/reponse`, body: () => ({ contenu: "Réponse" }) },
+=======
+  { method: "post", template: "/api/message", roles: ["parent"], owner: null, status: 201, url: () => "/api/message", body: () => ({ objet: "Test", contenu: "Test message" }) },
+  { method: "get", template: "/api/message", roles: ["admin", "parent"], owner: null, status: 200, url: () => "/api/message" },
+  { method: "post", template: "/api/message/:messageId/reponse", roles: ADMIN, owner: null, status: 200, url: (s) => `/api/message/${s.messageParent._id}/reponse`, body: () => ({ contenu: "Réponse" }) },
+>>>>>>> origin/main
   { method: "patch", template: "/api/message/:messageId/lu", roles: ["parent"], owner: "parent", status: 200, url: (s) => `/api/message/${s.messageParent._id}/lu` },
 ];
 
@@ -189,7 +195,11 @@ const estProprietaire = (acteur, owner) => {
 };
 const estAutorise = (acteur, route) => route.roles.includes(acteur.role) && estProprietaire(acteur, route.owner);
 
+<<<<<<< HEAD
 async function creerCote(nom, admin) {
+=======
+async function creerCote(nom) {
+>>>>>>> origin/main
   const classe = await createClasse();
   const matiere = await createMatiere({ classes: [classe._id] });
   await Classe.updateOne({ _id: classe._id }, { $push: { matieres: matiere._id } });
@@ -199,11 +209,16 @@ async function creerCote(nom, admin) {
   const absence = await createAbsence({ ideleve: eleve._id, idmatiere: matiere._id });
   const emploi = await Emploi.create({ idClasse: classe._id, image: `uploads/${nom}.png`, date: new Date() });
   const Message = require("../../models/Message");
+<<<<<<< HEAD
   const messageParent = await Message.create({ parent: parent._id, objet: "Test", echanges: [{ auteur: parent._id, role: "parent", contenu: "Test message" }] });
+=======
+  const messageParent = await Message.create({ parent: parent._id, objet: "Test", contenu: "Test message" });
+>>>>>>> origin/main
   return { classe, matiere, parent, eleve, resultat, absence, emploi, messageParent };
 }
 
 async function creerContexte() {
+<<<<<<< HEAD
   const admin = await createAdmin();
   const A = await creerCote("a", admin);
   const B = await creerCote("b", admin);
@@ -211,12 +226,21 @@ async function creerContexte() {
   const annonce = await Annonce.create({ titre: "Test annonce", contenu: "Contenu test", auteur: admin._id });
   return {
     admin,
+=======
+  const A = await creerCote("a");
+  const B = await creerCote("b");
+  return {
+    admin: await createAdmin(),
+>>>>>>> origin/main
     A,
     B,
     orphelin: await createStudent({ classe: A.classe._id }),
     classeVide: await createClasse(),
     matiereLibre: await Matiere.create({ nom: `Libre ${newId()}`, coefficient: 1 }),
+<<<<<<< HEAD
     annonce,
+=======
+>>>>>>> origin/main
   };
 }
 
