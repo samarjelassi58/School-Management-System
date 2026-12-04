@@ -231,33 +231,34 @@ Toutes les routes sont préfixées par `/api`. « Authentifié » signifie qu'un
 | `POST` | `/admin/add` | Admin | Associer un élève à un parent |
 | `GET` | `/parent/:id/enfants` | Admin ou parent correspondant à `:id` | Consulter les enfants d'un parent |
 | `POST` | `/parent/addParent` | Admin | Créer un parent |
-| `GET` | `/parent/getparents` | Admin | Lister les parents |
+| `GET` | `/parent/getparents` | Admin | Lister les parents (paginé) |
 | `PUT` | `/parent/:id/updateParent` | Admin | Modifier un parent |
 | `DELETE` | `/parent/:id/deleteParent` | Admin | Supprimer un parent |
 | `POST` | `/parent/:parentId/enfants` | Admin | Associer des élèves au parent |
 | `DELETE` | `/parent/:parentId/:studentId/enfants` | Admin | Retirer une association parent-élève |
-| `GET` | `/student/getstudents` | Admin | Lister les élèves |
+| `GET` | `/student/getstudents` | Admin | Lister les élèves (paginé) |
 | `POST` | `/student/student` | Admin | Créer un élève |
 | `GET` | `/student/:id` | Admin, élève correspondant ou parent de l'élève | Récupérer les informations d'un élève |
 | `GET` | `/student/:id/getinfo` | Admin, élève correspondant ou parent de l'élève | Même fonction, ancien chemin conservé |
 | `PUT` | `/student/:id/update` | Admin | Modifier un élève |
 | `DELETE` | `/student/:id/delete` | Admin | Supprimer un élève |
 | `POST` | `/classe/add` | Admin | Créer une classe |
-| `GET` | `/classe/list` | Admin | Lister les classes |
+| `GET` | `/classe/list` | Admin | Lister les classes (paginé) |
 | `PUT` | `/classe/update/:id` | Admin | Modifier une classe |
 | `DELETE` | `/classe/delete/:id` | Admin | Supprimer une classe |
 | `GET` | `/classe/:id/matieres` | Admin | Lister les matières d'une classe |
 | `POST` | `/emploi/addEmploi` | Admin | Ajouter un emploi du temps avec image |
-| `GET` | `/emploi/getEmplois` | Authentifié | Lister les emplois du temps |
+| `GET` | `/emploi/getEmplois` | Authentifié | Lister les emplois du temps (paginé) |
 | `GET` | `/emploi/getEmploi/:id` | Authentifié | Récupérer un emploi du temps |
 | `GET` | `/emploi/classe/:classId` | Authentifié | Récupérer l'emploi du temps d'une classe |
 | `DELETE` | `/emploi/deleteEmploi/:id` | Admin | Supprimer un emploi du temps |
-| `GET` | `/matiere/getmatieres` | Authentifié | Lister les matières |
+| `GET` | `/upload/:filename` | Authentifié | Télécharger un fichier d'emploi du temps (image PNG/JPG/WEBP) |
+| `GET` | `/matiere/getmatieres` | Authentifié | Lister les matières (paginé) |
 | `POST` | `/matiere/addmatiere` | Admin | Créer une matière |
 | `PUT` | `/matiere/:id/updatematiere` | Admin | Modifier une matière (nom, coefficient, chargeHoraire) |
 | `DELETE` | `/matiere/:id/deletematiere` | Admin | Supprimer une matière |
 | `POST` | `/absence/addabsence` | Admin | Ajouter ou cumuler une absence |
-| `GET` | `/absence/getabsences` | Admin | Lister les absences |
+| `GET` | `/absence/getabsences` | Admin | Lister les absences (paginé) |
 | `GET` | `/absence/:ideleve/:idmatiere` | Admin, élève correspondant ou parent de l'élève | Consulter l'absence d'un élève pour une matière |
 | `DELETE` | `/absence/deleteabsence/:id` | Admin | Retirer une durée ou supprimer une absence |
 | `GET` | `/resultat/eleve/:studentId` | Admin, élève correspondant ou parent de l'élève | Consulter les résultats et la moyenne générale |
@@ -267,15 +268,15 @@ Toutes les routes sont préfixées par `/api`. « Authentifié » signifie qu'un
 | `DELETE` | `/resultat/:id` | Admin | Supprimer un résultat |
 | `GET` | `/health` | Public | Vérifier que le serveur répond |
 | `POST` | `/annonce` | Admin | Créer une annonce |
-| `GET` | `/annonce` | Authentifié | Lister les annonces (filtrées par rôle) |
+| `GET` | `/annonce` | Authentifié | Lister les annonces (filtrées par rôle, paginé, limité à 100) |
 | `DELETE` | `/annonce/:id` | Admin | Supprimer une annonce |
 | `POST` | `/rendezVous` | Parent | Créer une demande de rendez-vous |
-| `GET` | `/rendezVous` | Admin | Lister tous les rendez-vous (optionnel filtre par statut) |
+| `GET` | `/rendezVous` | Admin | Lister tous les rendez-vous (optionnel filtre par statut, paginé) |
 | `GET` | `/rendezVous/parent/:id` | Admin, parent correspondant à `:id` | Lister les rendez-vous d'un parent |
 | `PATCH` | `/rendezVous/:id` | Admin | Confirmer ou annuler un rendez-vous (statut, créneau proposé, réponse admin) |
 | `POST` | `/message` | Parent | Envoyer un message à l'administration |
 | `POST` | `/message/admin` | Admin | Ouvrir un fil auprès d'un parent |
-| `GET` | `/message` | Admin, parent | Lister les messages (tous pour admin, les siens pour parent) |
+| `GET` | `/message` | Admin, parent | Lister les messages (tous pour admin, les siens pour parent, paginé) |
 | `POST` | `/message/:messageId/reponse` | Admin, parent propriétaire du fil | Ajouter une réponse à un fil |
 | `PATCH` | `/message/:messageId/lu` | Parent | Marquer un message comme lu |
 
@@ -518,8 +519,8 @@ npm test
 ```
 
 **Résultat (dernière exécution) :**
-- 26 suites de tests réussies
-- 503 tests réussis
+- 27 suites de tests réussies
+- 530 tests réussis
 - 8 tests ignorés
 - 0 tests échoués
 
