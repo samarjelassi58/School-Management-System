@@ -518,8 +518,8 @@ npm test
 ```
 
 **Résultat (dernière exécution) :**
-- 22 suites de tests réussies
-- 483 tests réussis
+- 26 suites de tests réussies
+- 503 tests réussis
 - 8 tests ignorés
 - 0 tests échoués
 
