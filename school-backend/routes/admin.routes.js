@@ -18,4 +18,11 @@ router.post(
   adminController.addStudentToParent
 );
 
+router.get(
+  "/stats",
+  auth,
+  checkRole(["admin"]),
+  adminController.getStats
+);
+
 module.exports = router;

@@ -37,9 +37,18 @@ jobs:
 
       - run: npm run test:coverage
 
+      - run: npm run test:api:rapport
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: couverture-backend
           path: school-backend/coverage/
+          if-no-files-found: warn
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rapport-api
+          path: school-backend/reports/api/
           if-no-files-found: warn

@@ -2,6 +2,8 @@ const mongoose = require("mongoose");
 const Admin = require("../models/Admin");
 const Parent = require("../models/Parent");
 const Student = require("../models/Student");
+const Classe = require("../models/Classe");
+const Absence = require("../models/Absence");
 
 exports.addStudentToParent = async (req, res) => {
   try {
@@ -90,6 +92,35 @@ exports.createAdmin = async (req, res) => {
     res.status(status).json({
       success: false,
       message: status === 500 ? "Erreur lors de la création de l'administrateur." : error.message,
+    });
+  }
+};
+
+exports.getStats = async (req, res) => {
+  try {
+    const [totalEleves, totalParents, totalClasses, totalAbsences] = await Promise.all([
+      Student.countDocuments(),
+      Parent.countDocuments(),
+      Classe.countDocuments(),
+      Absence.countDocuments(),
+    ]);
+
+    const tauxAbsence = totalEleves > 0 ? ((totalAbsences / (totalEleves * 10)) * 100).toFixed(1) : 0;
+
+    res.status(200).json({
+      success: true,
+      data: {
+        totalEleves,
+        totalParents,
+        totalClasses,
+        tauxAbsence: `${tauxAbsence}%`,
+      },
+    });
+  } catch (error) {
+    console.error("Erreur récupération stats :", error);
+    res.status(500).json({
+      success: false,
+      message: "Erreur lors de la récupération des statistiques",
     });
   }
 };
