@@ -11,7 +11,7 @@ permissions:
 jobs:
   backend:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: school-backend
@@ -32,7 +32,7 @@ jobs:
           key: mongodb-${{ runner.os }}-${{ hashFiles('school-backend/package-lock.json') }}
 
       - name: Telecharger le binaire MongoDB (une seule fois)
-        timeout-minutes: 10
+        timeout-minutes: 15
         run: node -e "const { MongoMemoryServer } = require('mongodb-memory-server'); MongoMemoryServer.create().then(s => s.stop()).then(() => process.exit(0))"
 
       - run: npm run test:coverage
