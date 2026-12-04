@@ -252,12 +252,20 @@ describe("controllers/rendezVous", () => {
       expect(res.status).toHaveBeenCalledWith(409);
     });
 
-    test("200 mise à jour confirme", async () => {
+    test("200 mise à jour annule", async () => {
       const rv = makeRendezVous({ statut: "en_attente" });
+      RendezVous.findById.mockResolvedValue(rv);
+      const { req, res } = call(RV_ID, { statut: "annule" });
+      await UpdateRendezVous(req, res);
+      expect(res.status).toHaveBeenCalledWith(200);
+    });
+
+    test("409 transition de statut interdite", async () => {
+      const rv = makeRendezVous({ statut: "archivé" });
       RendezVous.findById.mockResolvedValue(rv);
       const { req, res } = call(RV_ID, { statut: "confirme" });
       await UpdateRendezVous(req, res);
-      expect(res.status).toHaveBeenCalledWith(200);
+      expect(res.status).toHaveBeenCalledWith(409);
     });
 
     test("400 créneau proposé trop long", async () => {
