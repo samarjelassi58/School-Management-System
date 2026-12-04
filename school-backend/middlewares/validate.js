@@ -6,10 +6,11 @@ exports.validate = (schema) => (req, res, next) => {
     next();
   } catch (error) {
     if (error instanceof ZodError) {
+      const zodErrors = error.issues || error.errors || [];
       return res.status(400).json({
         success: false,
         message: "Données de requête invalides",
-        errors: (error.errors || []).map((e) => ({
+        errors: zodErrors.map((e) => ({
           champ: e.path.join("."),
           message: e.message,
         })),
@@ -28,10 +29,11 @@ exports.validateParams = (schema) => (req, res, next) => {
     next();
   } catch (error) {
     if (error instanceof ZodError) {
+      const zodErrors = error.issues || error.errors || [];
       return res.status(400).json({
         success: false,
         message: "Paramètres de requête invalides",
-        errors: (error.errors || []).map((e) => ({
+        errors: zodErrors.map((e) => ({
           champ: e.path.join("."),
           message: e.message,
         })),
