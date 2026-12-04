@@ -62,6 +62,10 @@ const ROUTES = [
     url: () => "/api/admin/add",
     body: (s, c) => ({ parentId: s.parent._id, studentId: c.orphelin._id }),
   },
+  {
+    method: "get", template: "/api/admin/stats", roles: ADMIN, owner: null, status: 200,
+    url: () => "/api/admin/stats",
+  },
 
   { method: "get", template: "/api/parent/:id/enfants", roles: ["admin", "parent"], owner: "parent", status: 200, url: (s) => `/api/parent/${s.parent._id}/enfants` },
   {
