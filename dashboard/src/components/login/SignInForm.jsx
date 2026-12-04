@@ -1,6 +1,10 @@
 import { useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { loginAction } from '../../redux/actions/auth.actions';
+import { Input } from '../ui/FormFields';
+import { Button } from '../ui/Button';
+import { Card } from '../ui/Card';
+import Icon from '\.\./\.\./icons/Icon';
 
 export default function SignInForm() {
   const dispatch = useDispatch();
@@ -12,7 +16,7 @@ export default function SignInForm() {
 
   const handleLogin = (e) => {
     e.preventDefault();
-    if (!login || !motDePasse) return; 
+    if (!login || !motDePasse) return;
     dispatch(loginAction({ login, motDePasse }));
   };
 
@@ -21,78 +25,74 @@ export default function SignInForm() {
   };
 
   return (
-    <div className="w-full max-w-md">
-      <div className="mb-12 flex items-center gap-3">
-        <span aria-hidden="true" className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#e2f4eb] text-xl font-bold text-[#216b58]">M</span>
-        <span className="text-lg font-bold tracking-tight text-[#233d39]">Mon Lycée</span>
-      </div>
-      <p className="mb-3 text-sm font-semibold uppercase tracking-[0.16em] text-[#216b58]">Espace administrateur</p>
-      <h1 className="text-3xl font-bold tracking-tight text-[#233d39] sm:text-4xl">Bonjour et bienvenue !</h1>
-      <p className="mb-8 mt-3 leading-relaxed text-[#526a64]">Connectez-vous pour retrouver votre espace scolaire.</p>
-
-      {error && (
-        <div className="state-error mb-5 p-4" role="alert">
-          {error}
+    <Card className="w-full max-w-md mx-auto" padded={true}>
+      <div className="text-center mb-8">
+        <div className="mx-auto mb-6 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary">
+          <Icon name="home" size={28} className="text-white" />
         </div>
-      )}
-      {warning && (
-        <div className="state-error mb-5 p-4" role="alert">
-          {warning}
+        <h1 className="text-2xl font-bold text-brand">Bienvenue</h1>
+        <p className="mt-2 text-gray-500">Connectez-vous pour accéder à votre espace Mon Lycée</p>
+      </div>
+
+      {(error || warning) && (
+        <div className="mb-6 p-4 rounded-lg bg-danger-light text-danger text-sm" role="alert">
+          {error || warning}
         </div>
       )}
 
       <form className="space-y-5" onSubmit={handleLogin}>
-        <div>
-          <label htmlFor="login" className="mb-2 block text-sm font-semibold text-[#233d39]">
-            Login <span className="text-red-500">*</span>
-          </label>
-          <input
-            id="login"
-            value={login}
-            onChange={(e) => setLogin(e.target.value)}
-            type="text"
-            autoComplete="username"
-            placeholder="Entrez votre Login"
-            className="field-control px-4 py-3"
-            required
-            autoFocus
-          />
-        </div>
+        <Input
+          label="Identifiant"
+          value={login}
+          onChange={(e) => setLogin(e.target.value)}
+          type="text"
+          autoComplete="username"
+          placeholder="Entrez votre identifiant"
+          required
+          autoFocus
+        />
 
-        <div>
-          <label htmlFor="motDePasse" className="mb-2 block text-sm font-semibold text-[#233d39]">
-            Mot de passe <span className="text-red-500">*</span>
-          </label>
-          <div className="relative">
-            <input
-              id="motDePasse"
-              value={motDePasse}
-              onChange={(e) => setMotDePasse(e.target.value)}
-              type={showPassword ? "text" : "password"}
-              autoComplete="current-password"
-              placeholder="Entrez votre mot de passe"
-              className="field-control px-4 py-3 pr-20"
-              required
-            />
+        <Input
+          label="Mot de passe"
+          value={motDePasse}
+          onChange={(e) => setMotDePasse(e.target.value)}
+          type={showPassword ? 'text' : 'password'}
+          autoComplete="current-password"
+          placeholder="Entrez votre mot de passe"
+          required
+          rightElement={
             <button
               type="button"
               onClick={togglePasswordVisibility}
-              className="absolute right-4 top-1/2 -translate-y-1/2 text-sm font-semibold text-[#216b58]"
-              aria-label={showPassword ? "Cacher le mot de passe" : "Afficher le mot de passe"}
+              className="text-sm font-medium text-primary hover:underline"
+              aria-label={showPassword ? 'Cacher le mot de passe' : 'Afficher le mot de passe'}
             >
               {showPassword ? 'Masquer' : 'Afficher'}
             </button>
-          </div>
-        </div>
+          }
+        />
 
-        <button
+        <Button
           type="submit"
-          className="button-primary w-full px-4 py-3.5"
+          fullWidth
+          size="lg"
+          loading={loading}
           disabled={loading || !login || !motDePasse}
         >
           {loading ? 'Connexion en cours...' : 'Se connecter'}
-        </button>
+        </Button>
       </form>
-    </div>
+
+      <div className="mt-6 text-center">
+        <p className="text-sm text-gray-500">
+          Identifiants de test :
+        </p>
+        <div className="mt-2 space-y-1 text-xs text-gray-400 font-mono">
+          <p>Admin : demo.admin / DemoAdmin123!</p>
+          <p>Parent : demo.parent / DemoParent123!</p>
+          <p>Élève : demo.student / DemoStudent123!</p>
+        </div>
+      </div>
+    </Card>
   );
 }

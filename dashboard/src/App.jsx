@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import axios from "axios";
-import { BrowserRouter as Router, Routes, Route, Navigate, Outlet, Link } from "react-router-dom";
+import { BrowserRouter as Router, Routes, Route, Navigate, Outlet } from "react-router-dom";
 import { checkAuth, expireSession, logout } from "./redux/actions/auth.actions";
 import { AUTH_API } from "./redux/utils/api";
 import SignIn from "./pages/SignIn";
-import Home from "./pages/Home"
+import Home from "./pages/Home";
 import AdminProfile from "./pages/AdminProfile";
 import Eleves from "./pages/Eleves";
 import Parents from "./pages/Parents";
@@ -13,9 +13,15 @@ import Classe from "./pages/Classe";
 import Emplois from "./pages/Emplois";
 import Matieres from "./pages/Matieres";
 import Absences from "./pages/Absences";
-import DetailAbsencesEleve from "./pages/DetailAbsencesEleve" 
+import DetailAbsencesEleve from "./pages/DetailAbsencesEleve";
 import Resultats from "./pages/Resultats";
 import DetailResultatsEleve from "./pages/DetailResultatsEleve";
+import Annonces from "./pages/Annonces";
+import Messages from "./pages/Messages";
+import RendezVous from "./pages/RendezVous";
+import Code from "./pages/Code";
+import NotFound from "./pages/NotFound";
+import AppLayout from "./components/layout/AppLayout";
 
 function SessionGate({ children }) {
   const dispatch = useDispatch();
@@ -106,15 +112,13 @@ function LoginRoute() {
   return isAuthenticated && user?.role === "admin" ? <Navigate to="/" replace /> : <SignIn />;
 }
 
-function NotFound() {
+function PublicLayout({ children }) {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#f8faf6] p-6">
-      <div className="surface-card w-full max-w-md p-8 text-center">
-        <h1 className="text-xl font-bold text-[#233d39]">Page introuvable</h1>
-        <p className="mt-3 text-[#526a64]">Cette page n'est pas disponible.</p>
-        <Link className="button-primary mt-6 inline-block px-5 py-3" to="/">Retour à l'accueil</Link>
+    <div className="min-h-screen bg-bg flex items-center justify-center p-4 sm:p-6 lg:p-8">
+      <div className="w-full max-w-md">
+        {children}
       </div>
-    </main>
+    </div>
   );
 }
 
@@ -124,19 +128,25 @@ function App() {
       <SessionGate>
         <Routes>
           <Route path="/login" element={<LoginRoute />} />
+          <Route path="/code" element={<Code />} />
           <Route element={<ProtectedRoutes />}>
-          <Route path="/" element={<Home />} />
-          <Route path="/profile" element={<AdminProfile />} />
-          <Route path="/eleves" element={<Eleves />} />
-          <Route path="/classes" element={<Classe />} />
-          <Route path="/parents" element={<Parents />} />
-          <Route path="/emplois" element={<Emplois/>} />
-          <Route path="/matieres" element={<Matieres/>} />
-          <Route path="/absences" element={<Absences/>} />
-          <Route path="/absences/eleve/:idEleve/:idClasse" element={<DetailAbsencesEleve />} />
-          <Route path="/resultats" element={<Resultats/>} />
-          <Route path="/resultats/eleve/:idEleve/:idClasse" element={<DetailResultatsEleve />} />
-          <Route path="*" element={<NotFound />} />
+            <Route element={<AppLayout />}>
+              <Route path="/" element={<Home />} />
+              <Route path="/profile" element={<AdminProfile />} />
+              <Route path="/eleves" element={<Eleves />} />
+              <Route path="/classes" element={<Classe />} />
+              <Route path="/parents" element={<Parents />} />
+              <Route path="/emplois" element={<Emplois />} />
+              <Route path="/matieres" element={<Matieres />} />
+              <Route path="/absences" element={<Absences />} />
+              <Route path="/absences/eleve/:idEleve/:idClasse" element={<DetailAbsencesEleve />} />
+              <Route path="/resultats" element={<Resultats />} />
+              <Route path="/resultats/eleve/:idEleve/:idClasse" element={<DetailResultatsEleve />} />
+              <Route path="/annonces" element={<Annonces />} />
+              <Route path="/messages" element={<Messages />} />
+              <Route path="/rendez-vous" element={<RendezVous />} />
+              <Route path="*" element={<NotFound />} />
+            </Route>
           </Route>
         </Routes>
       </SessionGate>

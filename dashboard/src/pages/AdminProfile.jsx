@@ -1,183 +1,181 @@
 import React from 'react';
-import Header from '../components/header/Header';
+import { Card, CardHeader, CardBody } from '../components/ui/Card';
+import { Button } from '../components/ui/Button';
+import { Badge } from '../components/ui/Badge';
+import Icon from '../icons/Icon';
 
 const AdminProfile = () => {
-  // Données de l'administrateur
   const adminData = {
-    nom: "Martin",
-    prenom: "Sophie",
-    email: "s.martin@ecole-exemple.fr",
-    telephone: "+33 6 12 34 56 78",
-    role: "Administrateur principal",
-    dateEmbauche: "15/03/2018",
+    nom: 'Martin',
+    prenom: 'Sophie',
+    email: 's.martin@ecole-exemple.fr',
+    telephone: '+33 6 12 34 56 78',
+    role: 'Administrateur principal',
+    dateEmbauche: '15/03/2018',
     derniereConnexion: "Aujourd'hui à 08:45",
-    ecole: "École Primaire Les Lilas",
+    ecole: 'École Primaire Les Lilas',
     permissions: [
-      { name: "Gestion des utilisateurs", active: true },
-      { name: "Configuration système", active: true },
-      { name: "Accès aux rapports", active: true },
-      { name: "Modification des notes", active: false }
+      { name: 'Gestion des utilisateurs', active: true },
+      { name: 'Configuration système', active: true },
+      { name: 'Accès aux rapports', active: true },
+      { name: 'Modification des notes', active: false },
     ],
     stats: {
-      lastLoginDevice: "MacBook Pro (Safari)",
-      loginLocation: "Paris, France",
-      accountCreated: "15/03/2018"
-    }
+      lastLoginDevice: 'MacBook Pro (Safari)',
+      loginLocation: 'Paris, France',
+      accountCreated: '15/03/2018',
+    },
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <Header />
-      
-      <main className="container mx-auto px-4 py-8 max-w-6xl">
-        {/* En-tête avec avatar */}
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-6">
-          <div className="flex items-center gap-4">
-            <div className="w-16 h-16 rounded-full bg-blue-100 flex items-center justify-center text-2xl font-bold text-blue-600">
-              {adminData.prenom.charAt(0)}{adminData.nom.charAt(0)}
-            </div>
-            <div>
-              <h1 className="text-2xl md:text-3xl font-bold text-gray-800">
-                {adminData.prenom} {adminData.nom}
-              </h1>
-              <p className="text-gray-600">{adminData.role} • {adminData.ecole}</p>
-            </div>
+    <div>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6 mb-8">
+        <div className="flex items-center gap-4">
+          <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center text-2xl font-bold text-primary">
+            {adminData.prenom.charAt(0)}{adminData.nom.charAt(0)}
           </div>
-          <div className="flex flex-col sm:flex-row gap-3 w-full md:w-auto">
-            <button className="px-4 py-2 bg-white border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors flex items-center justify-center gap-2">
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-                <path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z" />
-              </svg>
-              Modifier le profil
-            </button>
-            <button className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center justify-center gap-2">
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-                <path fillRule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clipRule="evenodd" />
-              </svg>
-              Mot de passe
-            </button>
+          <div>
+            <h1 className="text-2xl font-bold text-brand">{adminData.prenom} {adminData.nom}</h1>
+            <p className="text-gray-500">{adminData.role} • {adminData.ecole}</p>
           </div>
         </div>
+        <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
+          <Button variant="outline" leftIcon="edit">Modifier le profil</Button>
+          <Button variant="primary" leftIcon="lock">Mot de passe</Button>
+        </div>
+      </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Colonne principale */}
-          <div className="lg:col-span-2 space-y-6">
-            {/* Section Informations personnelles */}
-            <div className="bg-white rounded-xl shadow-sm p-6">
-              <div className="flex justify-between items-center mb-6">
-                <h2 className="text-xl font-semibold text-gray-800">Informations personnelles</h2>
-                <span className="text-sm text-blue-600 cursor-pointer">Voir tout</span>
-              </div>
-              
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="lg:col-span-2 space-y-6">
+          <Card>
+            <CardHeader title="Informations personnelles" />
+            <CardBody>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="space-y-1">
+                <div>
                   <label className="text-sm font-medium text-gray-500">Nom complet</label>
-                  <p className="font-medium">{adminData.prenom} {adminData.nom}</p>
+                  <p className="mt-1 font-medium text-brand">{adminData.prenom} {adminData.nom}</p>
                 </div>
-                <div className="space-y-1">
+                <div>
                   <label className="text-sm font-medium text-gray-500">Email</label>
-                  <p className="font-medium">{adminData.email}</p>
+                  <p className="mt-1 font-medium text-brand">{adminData.email}</p>
                 </div>
-                <div className="space-y-1">
+                <div>
                   <label className="text-sm font-medium text-gray-500">Téléphone</label>
-                  <p className="font-medium">{adminData.telephone}</p>
+                  <p className="mt-1 font-medium text-brand">{adminData.telephone}</p>
                 </div>
-                <div className="space-y-1">
+                <div>
                   <label className="text-sm font-medium text-gray-500">Rôle</label>
-                  <p className="font-medium">{adminData.role}</p>
+                  <p className="mt-1 font-medium text-brand">{adminData.role}</p>
                 </div>
-                <div className="space-y-1">
+                <div>
                   <label className="text-sm font-medium text-gray-500">Date d'embauche</label>
-                  <p className="font-medium">{adminData.dateEmbauche}</p>
+                  <p className="mt-1 font-medium text-brand">{adminData.dateEmbauche}</p>
                 </div>
-                <div className="space-y-1">
+                <div>
                   <label className="text-sm font-medium text-gray-500">École</label>
-                  <p className="font-medium">{adminData.ecole}</p>
+                  <p className="mt-1 font-medium text-brand">{adminData.ecole}</p>
                 </div>
               </div>
-            </div>
+            </CardBody>
+          </Card>
 
-            {/* Section Sécurité */}
-            <div className="bg-white rounded-xl shadow-sm p-6">
-              <h2 className="text-xl font-semibold text-gray-800 mb-6">Sécurité du compte</h2>
-              
+          <Card>
+            <CardHeader title="Sécurité du compte" />
+            <CardBody>
               <div className="space-y-4">
-                <div className="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
-                  <div>
-                    <p className="font-medium">Authentification à deux facteurs</p>
-                    <p className="text-sm text-gray-500">Améliorez la sécurité de votre compte</p>
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-4 bg-gray-50 rounded-lg">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
+                      <Icon name="shield" size={20} className="text-primary" />
+                    </div>
+                    <div>
+                      <p className="font-medium">Authentification à deux facteurs</p>
+                      <p className="text-sm text-gray-500">Améliorez la sécurité de votre compte</p>
+                    </div>
                   </div>
-                  <button className="px-3 py-1 bg-blue-600 text-white text-sm rounded-md hover:bg-blue-700">
-                    Activer
-                  </button>
+                  <Button variant="primary" size="sm">Activer</Button>
                 </div>
-                
+
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4">
-                  <div className="p-3 border border-gray-200 rounded-lg">
+                  <div className="p-4 border border-gray-200 rounded-lg">
                     <p className="text-sm text-gray-500">Dernière connexion</p>
-                    <p className="font-medium">{adminData.derniereConnexion}</p>
+                    <p className="font-medium mt-1">{adminData.derniereConnexion}</p>
                     <p className="text-xs text-gray-400 mt-1">{adminData.stats.lastLoginDevice}</p>
                   </div>
-                  <div className="p-3 border border-gray-200 rounded-lg">
+                  <div className="p-4 border border-gray-200 rounded-lg">
                     <p className="text-sm text-gray-500">Localisation</p>
-                    <p className="font-medium">{adminData.stats.loginLocation}</p>
+                    <p className="font-medium mt-1">{adminData.stats.loginLocation}</p>
                   </div>
                 </div>
               </div>
-            </div>
-          </div>
+            </CardBody>
+          </Card>
+        </div>
 
-          {/* Colonne latérale */}
-          <div className="space-y-6">
-            {/* Section Permissions */}
-            <div className="bg-white rounded-xl shadow-sm p-6">
-              <h2 className="text-xl font-semibold text-gray-800 mb-6">Permissions</h2>
-              
+        <div className="space-y-6">
+          <Card>
+            <CardHeader title="Permissions" />
+            <CardBody>
               <div className="space-y-3">
                 {adminData.permissions.map((permission, index) => (
                   <div key={index} className="flex items-center justify-between">
-                    <div className="flex items-center">
-                      <div className={`w-3 h-3 rounded-full mr-3 ${permission.active ? 'bg-green-500' : 'bg-gray-300'}`}></div>
-                      <span>{permission.name}</span>
+                    <div className="flex items-center gap-3">
+                      <div className={`w-3 h-3 rounded-full ${permission.active ? 'bg-success' : 'bg-gray-300'}`} />
+                      <span className="text-sm text-brand">{permission.name}</span>
                     </div>
                     {permission.active ? (
-                      <span className="text-xs bg-green-100 text-green-800 px-2 py-1 rounded">Active</span>
+                      <Badge variant="paid" size="sm">Active</Badge>
                     ) : (
-                      <span className="text-xs bg-gray-100 text-gray-800 px-2 py-1 rounded">Inactive</span>
+                      <Badge variant="inactive" size="sm">Inactive</Badge>
                     )}
                   </div>
                 ))}
               </div>
-            </div>
+            </CardBody>
+          </Card>
 
-            {/* Section Actions rapides */}
-            <div className="bg-white rounded-xl shadow-sm p-6">
-              <h2 className="text-xl font-semibold text-gray-800 mb-4">Actions rapides</h2>
-              
+          <Card>
+            <CardHeader title="Actions rapides" />
+            <CardBody>
               <div className="space-y-2">
-                <button className="w-full flex items-center gap-2 px-4 py-2 text-left text-gray-700 hover:bg-gray-50 rounded-lg transition-colors">
-                  <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-gray-400" viewBox="0 0 20 20" fill="currentColor">
-                    <path fillRule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L9 10.586V3a1 1 0 112 0v7.586l1.293-1.293a1 1 0 111.414 1.414l-3 3a1 1 0 01-1.414 0l-3-3a1 1 0 010-1.414z" clipRule="evenodd" />
-                  </svg>
+                <Button variant="ghost" fullWidth leftIcon="download" className="justify-start">
                   Exporter les données
-                </button>
-                <button className="w-full flex items-center gap-2 px-4 py-2 text-left text-gray-700 hover:bg-gray-50 rounded-lg transition-colors">
-                  <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-gray-400" viewBox="0 0 20 20" fill="currentColor">
-                    <path d="M10 2a6 6 0 00-6 6v3.586l-.707.707A1 1 0 004 14h12a1 1 0 00.707-1.707L16 11.586V8a6 6 0 00-6-6zM10 18a3 3 0 01-3-3h6a3 3 0 01-3 3z" />
-                  </svg>
+                </Button>
+                <Button variant="ghost" fullWidth leftIcon="bell" className="justify-start">
                   Paramètres de notifications
-                </button>
-                <button className="w-full flex items-center gap-2 px-4 py-2 text-left text-red-600 hover:bg-red-50 rounded-lg transition-colors">
-                  <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-red-400" viewBox="0 0 20 20" fill="currentColor">
-                    <path fillRule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clipRule="evenodd" />
-                  </svg>
+                </Button>
+                <Button variant="ghost" fullWidth leftIcon="alert" className="justify-start text-danger hover:bg-danger-light">
                   Désactiver le compte
-                </button>
+                </Button>
               </div>
-            </div>
-          </div>
+            </CardBody>
+          </Card>
+
+          <Card>
+            <CardHeader title="Infos du compte" />
+            <CardBody>
+              <div className="space-y-3">
+                <div className="flex justify-between">
+                  <span className="text-sm text-gray-500">Compte créé le</span>
+                  <span className="font-medium text-brand">{adminData.stats.accountCreated}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-sm text-gray-500">Dernière connexion</span>
+                  <span className="font-medium text-brand">{adminData.derniereConnexion}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-sm text-gray-500">Appareil</span>
+                  <span className="font-medium text-brand">{adminData.stats.lastLoginDevice}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-sm text-gray-500">Localisation</span>
+                  <span className="font-medium text-brand">{adminData.stats.loginLocation}</span>
+                </div>
+              </div>
+            </CardBody>
+          </Card>
         </div>
-      </main>
+      </div>
     </div>
   );
 };

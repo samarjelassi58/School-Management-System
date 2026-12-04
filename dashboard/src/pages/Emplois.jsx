@@ -1,29 +1,24 @@
 import React, { useState, useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import ModalAjoutEmploi from '../components/modals/ModalAjoutEmploi';
-import Header from "../components/header/Header";
 import { getAllEmploisAPI, deleteEmploiAPI } from '../redux/actions/emploi.actions';
+import { Table } from '../components/ui/Table';
+import { Modal } from '../components/ui/Modal';
+import { ConfirmDialog } from '../components/ui/Modal';
+import { Button } from '../components/ui/Button';
+import { Input } from '../components/ui/FormFields';
+import { Card } from '../components/ui/Card';
+import { Badge } from '../components/ui/Badge';
+import Icon from '../icons/Icon';
 
-export default function Emplois() {
+function Emplois() {
+  const dispatch = useDispatch();
+  const { emplois, loading, error } = useSelector((state) => state.emploi || {});
+
   const [showModal, setShowModal] = useState(false);
   const [searchClasse, setSearchClasse] = useState('');
-  const dispatch = useDispatch();
+  const [deleteConfirm, setDeleteConfirm] = useState({ isOpen: false, emploiId: null });
 
-  const { emplois, loading, error } = useSelector((state) => state.emploi);
-  const storedToken = localStorage.getItem("token");
-
-const handleDelete = async (id) => {
-  const confirmDelete = window.confirm("Êtes-vous sûr de vouloir supprimer cet emploi ?");
-  if (confirmDelete) {
-    try {
-      await dispatch(deleteEmploiAPI(id));
-      await dispatch(getAllEmploisAPI()); // Rafraîchit après suppression
-    } catch (err) {
-      window.alert("Erreur lors de la suppression : " + (err.response?.data?.message || err.message));
-    }
-  }
-};
-
+  const storedToken = localStorage.getItem('token');
 
   useEffect(() => {
     if (storedToken) {
@@ -31,85 +26,121 @@ const handleDelete = async (id) => {
     }
   }, [dispatch, storedToken]);
 
+  const handleDelete = (id) => {
+    setDeleteConfirm({ isOpen: true, emploiId: id });
+  };
+
+  const confirmDelete = async () => {
+    if (deleteConfirm.emploiId) {
+      try {
+        await dispatch(deleteEmploiAPI(deleteConfirm.emploiId));
+        await dispatch(getAllEmploisAPI());
+      } catch (err) {
+        console.error('Erreur suppression:', err);
+      }
+    }
+    setDeleteConfirm({ isOpen: false, emploiId: null });
+  };
+
+  const columns = [
+    { key: 'classe', header: 'Classe', render: (row) => <span className="font-medium">{row.idClasse?.nom || 'Inconnue'}</span> },
+    { key: 'date', header: 'Date', render: (row) => row.date ? new Date(row.date).toLocaleDateString('fr-FR') : 'Non disponible' },
+    { key: 'image', header: 'Aperçu', render: (row) => (
+      <div className="relative h-16 w-24">
+        <img
+          src={`http://localhost:5000/${row.image}`}
+          alt={`Emploi - ${row.idClasse?.nom}`}
+          className="w-full h-full object-cover rounded-lg"
+        />
+      </div>
+    )},
+  ];
+
+  const actions = [
+    { label: 'Supprimer', onClick: handleDelete, variant: 'danger', icon: 'trash' },
+  ];
+
   const filteredEmplois = emplois?.filter((emploi) =>
     emploi?.idClasse?.nom?.toLowerCase().includes(searchClasse.toLowerCase())
   ) || [];
 
   return (
-    <div className="min-h-screen bg-[#f8faf6]">
-      <Header />
-
-      <main className="max-w-6xl mx-auto p-4">
-        <div className="surface-card max-w-5xl mx-auto p-6">
-          <h1 className="text-2xl font-bold mb-6 text-center text-[#233d39]">
-            Gestion des emplois du temps
-          </h1>
-
-          <div className="flex justify-between items-center mb-6">
-            <input
-              type="text"
-              placeholder="Rechercher par nom de classe..."
-              className="border border-gray-300 px-4 py-2 rounded w-1/2"
-              value={searchClasse}
-              onChange={(e) => setSearchClasse(e.target.value)}
-            />
-            <button
-              onClick={() => setShowModal(true)}
-              className="button-primary px-6 py-2"
-            >
-              Ajouter un emploi
-            </button>
-          </div>
-
-          {loading ? (
-            <p className="state-neutral p-4" role="status">Chargement...</p>
-          ) : error ? (
-            <p className="state-error p-4" role="alert">Erreur : {error}</p>
-          ) : filteredEmplois.length === 0 ? (
-            <p className="state-neutral p-4">Aucun emploi trouvé pour cette classe.</p>
-          ) : (
-            filteredEmplois.map((emploi) => (
-              <div
-                key={emploi._id}
-                className="border border-gray-200 p-4 rounded shadow flex items-center justify-between"
-              >
-                <div>
-                  <p className="text-sm text-gray-600">
-                    Classe : <strong>{emploi.idClasse ? emploi.idClasse.nom : 'Classe inconnue'}</strong>
-                  </p>
-                  <p className="text-sm text-gray-600">
-                    Date : {emploi.date ? new Date(emploi.date).toLocaleDateString('fr-FR') : 'Date non disponible'}
-                  </p>
-                </div>
-                <div className="flex items-center gap-4">
-                  <img
-                    src={`http://localhost:5000/${emploi.image}`}
-                    alt={`Emploi du temps - Classe ${emploi.idClasse ? emploi.idClasse.nom : ''}`}
-                    className="h-20 rounded shadow"
-                  />
-                  <button
-                    className="text-red-600 font-semibold hover:underline"
-                    onClick={() => handleDelete(emploi._id)}
-                  >
-                    Supprimer
-                  </button>
-                </div>
-              </div>
-            ))
-          )}
-
-         {showModal && (
-  <ModalAjoutEmploi
-    onClose={() => setShowModal(false)}
-    onSuccessAjout={async () => {
-      await dispatch(getAllEmploisAPI()); // recharge la liste après ajout
-      setShowModal(false);
-    }}
-  />
-)}
-
+    <div>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
+        <div>
+          <h1 className="text-2xl font-bold text-brand">Gestion des emplois du temps</h1>
+          <p className="mt-1 text-gray-500">Visualisez et gérez les emplois du temps par classe</p>
         </div>
-      </main>
+        <Button onClick={() => setShowModal(true)} leftIcon="plus">
+          Ajouter un emploi
+        </Button>
+      </div>
+
+      <Card className="mb-6">
+        <Input
+          placeholder="Rechercher par nom de classe..."
+          value={searchClasse}
+          onChange={(e) => setSearchClasse(e.target.value)}
+          leftIcon="search"
+          className="max-w-md"
+        />
+      </Card>
+
+      <Card>
+        <Table
+          columns={columns}
+          data={filteredEmplois}
+          keyExtractor={(row) => row._id}
+          isLoading={loading}
+          emptyMessage="Aucun emploi du temps trouvé"
+          emptyIcon="calendar"
+          actions={actions}
+          striped
+          hoverable
+        />
+      </Card>
+
+      <Modal
+        isOpen={showModal}
+        onClose={() => setShowModal(false)}
+        title="Ajouter un emploi du temps"
+        size="lg"
+        footer={
+          <>
+            <Button variant="outline" onClick={() => setShowModal(false)}>Annuler</Button>
+            <Button variant="primary" leftIcon="check">Enregistrer</Button>
+          </>
+        }
+      >
+        <form className="space-y-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <Input label="Classe" required />
+            <Input label="Date" type="date" required />
+          </div>
+          <div>
+            <label className="label-text">Image de l'emploi du temps</label>
+            <div className="mt-2 border-2 border-dashed border-gray-300 rounded-xl p-8 text-center hover:border-primary/50 transition-colors">
+              <Icon name="upload" size={32} className="mx-auto text-gray-400 mb-2" />
+              <p className="text-gray-500">Cliquez ou glissez-déposez une image</p>
+              <p className="text-sm text-gray-400 mt-1">PNG, JPG jusqu'à 5MB</p>
+              <input type="file" accept="image/*" className="hidden" />
+            </div>
+          </div>
+        </form>
+      </Modal>
+
+      <ConfirmDialog
+        isOpen={deleteConfirm.isOpen}
+        onConfirm={confirmDelete}
+        onCancel={() => setDeleteConfirm({ isOpen: false, emploiId: null })}
+        title="Supprimer l'emploi du temps"
+        message="Êtes-vous sûr de vouloir supprimer cet emploi du temps ? Cette action est irréversible."
+        confirmLabel="Supprimer"
+        cancelLabel="Annuler"
+        variant="danger"
+      />
     </div>
   );
 }
+
+export default Emplois;

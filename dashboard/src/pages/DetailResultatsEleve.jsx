@@ -1,23 +1,30 @@
-import { useCallback, useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
-import { useDispatch } from "react-redux";
-import Header from "../components/header/Header";
-import { getMatieresParClasseAPI } from "../redux/actions/classe.actions";
-import { createResult, deleteResult, getStudentResults, updateResult } from "../redux/actions/resultat.actions";
+import { useCallback, useEffect, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { useDispatch } from 'react-redux';
+import { getMatieresParClasseAPI } from '../redux/actions/classe.actions';
+import { createResult, deleteResult, getStudentResults, updateResult } from '../redux/actions/resultat.actions';
+import { Card } from '../components/ui/Card';
+import { Button } from '../components/ui/Button';
+import { Select } from '../components/ui/Dropdown';
+import { Input } from '../components/ui/FormFields';
+import { Modal } from '../components/ui/Modal';
+import Icon from '../icons/Icon';
 
-const emptyForm = { subjectId: "", note1: "", note2: "" };
+const emptyForm = { subjectId: '', note1: '', note2: '' };
 
 export default function DetailResultatsEleve() {
   const { idEleve, idClasse } = useParams();
   const dispatch = useDispatch();
-  const token = localStorage.getItem("token");
+  const token = localStorage.getItem('token');
+
   const [results, setResults] = useState(null);
   const [subjects, setSubjects] = useState([]);
   const [form, setForm] = useState(emptyForm);
   const [editing, setEditing] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState('');
+  const [deleteConfirm, setDeleteConfirm] = useState({ isOpen: false, resultId: null });
 
   const refresh = useCallback(async () => {
     const data = await getStudentResults(idEleve, token);
@@ -33,7 +40,7 @@ export default function DetailResultatsEleve() {
         if (active) {
           setResults(data);
           setSubjects(matieres);
-          setError("");
+          setError('');
         }
       })
       .catch((err) => { if (active) setError(err.response?.data?.message || err.message); })
@@ -44,7 +51,7 @@ export default function DetailResultatsEleve() {
   const submit = async (event) => {
     event.preventDefault();
     setSaving(true);
-    setError("");
+    setError('');
     try {
       const notes = { note1: Number(form.note1), note2: Number(form.note2) };
       if (editing) await updateResult(editing, notes, token);
@@ -59,70 +66,176 @@ export default function DetailResultatsEleve() {
     }
   };
 
-  const remove = async (id) => {
-    if (!window.confirm("Supprimer ce résultat ?")) return;
-    setSaving(true);
-    setError("");
-    try {
-      await deleteResult(id, token);
-      await refresh();
-    } catch (err) {
-      setError(err.response?.data?.message || err.message);
-    } finally {
-      setSaving(false);
+  const handleDelete = (id) => {
+    setDeleteConfirm({ isOpen: true, resultId: id });
+  };
+
+  const confirmDelete = async () => {
+    if (deleteConfirm.resultId) {
+      setSaving(true);
+      try {
+        await deleteResult(deleteConfirm.resultId, token);
+        await refresh();
+      } catch (err) {
+        setError(err.response?.data?.message || err.message);
+      } finally {
+        setSaving(false);
+      }
     }
+    setDeleteConfirm({ isOpen: false, resultId: null });
+  };
+
+  const startEdit = (result) => {
+    setEditing(result._id);
+    setForm({ subjectId: result.idmatiere?._id || '', note1: String(result.note1), note2: String(result.note2) });
+  };
+
+  const cancelEdit = () => {
+    setEditing(null);
+    setForm(emptyForm);
+  };
+
+  // Normalisation défensive : garantir student (objet) et results (tableau) pour éviter les TypeError
+  const safeResults = {
+    ...results,
+    student: results?.student || {},
+    results: Array.isArray(results?.results) ? results.results : [],
   };
 
   return (
-    <div className="min-h-screen bg-[#f8faf6]">
-      <Header />
-      <main className="mx-auto max-w-4xl p-4">
-        <Link to="/resultats" className="text-[#216b58] underline">Retour aux résultats</Link>
-        <section className="surface-card mt-4 p-6">
-          <h1 className="mb-4 text-2xl font-bold">Résultats {results && `de ${results.student.prenom} ${results.student.nom}`}</h1>
-          {error && <p className="state-error mb-4 p-3" role="alert">{error}</p>}
-          {loading && <p className="state-neutral p-3" role="status">Chargement des résultats...</p>}
-          {!loading && results && (
-            <>
-              <p className="mb-4">Moyenne générale : <strong>{results.moyenneGenerale} / 20</strong></p>
-              {results.results.length === 0 ? <p className="state-neutral p-4">Aucun résultat enregistré.</p> : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left">
-                    <thead><tr><th>Matière</th><th>Note 1</th><th>Note 2</th><th>Moyenne</th><th>Actions</th></tr></thead>
-                    <tbody>{results.results.map((result) => (
-                      <tr key={result._id} className="border-t border-[#e4eee7]">
-                        <td className="py-3">{result.idmatiere?.nom || "Matière indisponible"}</td><td>{result.note1}</td><td>{result.note2}</td><td>{result.moyenne}</td>
-                        <td className="space-x-3">
-                          <button type="button" className="text-[#216b58] underline" disabled={saving} onClick={() => { setEditing(result._id); setForm({ subjectId: result.idmatiere?._id || "", note1: String(result.note1), note2: String(result.note2) }); }}>Modifier</button>
-                          <button type="button" className="text-[#8d3026] underline" disabled={saving} onClick={() => remove(result._id)}>Supprimer</button>
+    <div>
+      <Link to="/resultats" className="inline-flex items-center gap-1.5 text-primary hover:underline mb-6">
+        <Icon name="arrowLeft" size={16} />
+        Retour aux résultats
+      </Link>
+
+      <Card>
+        <div className="flex items-center justify-between mb-6">
+          <h1 className="text-2xl font-bold text-brand">
+            Résultats {safeResults && `de ${safeResults.student?.prenom} ${safeResults.student?.nom}`}
+          </h1>
+        </div>
+
+        {error && (
+          <div className="mb-6 p-4 rounded-lg bg-danger-light text-danger text-sm" role="alert">
+            {error}
+          </div>
+        )}
+
+        {loading ? (
+          <div className="text-center py-8">
+            <div className="animate-spin h-8 w-8 border-2 border-primary border-t-transparent rounded-full mx-auto mb-4" />
+            <p className="text-gray-500">Chargement des résultats...</p>
+          </div>
+        ) : safeResults && (
+          <>
+            <div className="mb-6 p-4 bg-primary/5 rounded-lg flex items-center justify-between">
+              <div className="text-2xl font-bold text-primary">{safeResults.moyenneGenerale} / 20</div>
+              <div className="text-gray-500">Moyenne générale</div>
+            </div>
+
+            {safeResults.results.length === 0 ? (
+              <Card className="text-center py-12">
+                <Icon name="clipboard" size={48} className="mx-auto text-gray-300 mb-4" />
+                <h3 className="text-lg font-medium text-brand mb-2">Aucun résultat enregistré</h3>
+                <p className="text-gray-500">Ajoutez le premier résultat ci-dessous</p>
+              </Card>
+            ) : (
+              <div className="overflow-x-auto mb-6">
+                <table className="w-full">
+                  <thead>
+                    <tr className="bg-gray-50 border-b border-gray-200">
+                      <th className="p-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Matière</th>
+                      <th className="p-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Note 1</th>
+                      <th className="p-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Note 2</th>
+                      <th className="p-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Moyenne</th>
+                      <th className="p-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-200">
+                    {safeResults.results.map((result) => (
+                      <tr key={result._id} className="hover:bg-gray-50">
+                        <td className="p-3 font-medium text-brand">{result.idmatiere?.nom || 'Matière indisponible'}</td>
+                        <td className="p-3 text-center">{result.note1}</td>
+                        <td className="p-3 text-center">{result.note2}</td>
+                        <td className="p-3 text-center font-semibold text-primary">{result.moyenne}</td>
+                        <td className="p-3">
+                          <div className="flex items-center gap-2">
+                            <Button variant="ghost" size="sm" leftIcon="edit" onClick={() => startEdit(result)} disabled={saving}>
+                              Modifier
+                            </Button>
+                            <Button variant="danger" size="sm" leftIcon="trash" onClick={() => handleDelete(result._id)} disabled={saving}>
+                              Supprimer
+                            </Button>
+                          </div>
                         </td>
                       </tr>
-                    ))}</tbody>
-                  </table>
-                </div>
-              )}
-              <form onSubmit={submit} className="mt-6 space-y-3">
-                <h2 className="text-lg font-semibold">{editing ? "Modifier le résultat" : "Ajouter un résultat"}</h2>
-                <label htmlFor="resultat-matiere" className="block">Matière</label>
-                <select id="resultat-matiere" className="field-control p-3" required disabled={Boolean(editing)} value={form.subjectId} onChange={(e) => setForm({ ...form, subjectId: e.target.value })}>
-                  <option value="">Sélectionner une matière</option>
-                  {subjects.map((subject) => <option key={subject._id} value={subject._id}>{subject.nom}</option>)}
-                </select>
-                {["note1", "note2"].map((key, index) => (
-                  <div key={key}>
-                    <label htmlFor={key} className="block">Note {index + 1} / 20</label>
-                    <input id={key} className="field-control p-3" type="number" min="0" max="20" step="any" required value={form[key]} onChange={(e) => setForm({ ...form, [key]: e.target.value })} />
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+            <Card className="mb-6" padded>
+              <form onSubmit={submit} className="space-y-4">
+                <h3 className="text-lg font-semibold text-brand">{editing ? 'Modifier le résultat' : 'Ajouter un résultat'}</h3>
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                  <Select
+                    label="Matière"
+                    options={[{ value: '', label: 'Sélectionner une matière' }, ...subjects.map(s => ({ value: s._id, label: s.nom }))]}
+                    value={form.subjectId}
+                    onChange={(val) => setForm({ ...form, subjectId: val })}
+                    required
+                    disabled={Boolean(editing)}
+                  />
+                  <Input
+                    label="Note 1 / 20"
+                    type="number"
+                    min="0"
+                    max="20"
+                    step="any"
+                    value={form.note1}
+                    onChange={(e) => setForm({ ...form, note1: e.target.value })}
+                    required
+                  />
+                  <Input
+                    label="Note 2 / 20"
+                    type="number"
+                    min="0"
+                    max="20"
+                    step="any"
+                    value={form.note2}
+                    onChange={(e) => setForm({ ...form, note2: e.target.value })}
+                    required
+                  />
+                  <div className="flex items-end gap-2 md:col-span-4">
+                    <Button type="submit" fullWidth size="lg" loading={saving}>
+                      {saving ? 'En cours...' : 'Enregistrer'}
+                    </Button>
+                    {editing && (
+                      <Button type="button" variant="outline" size="lg" fullWidth onClick={cancelEdit} disabled={saving}>
+                        Annuler
+                      </Button>
+                    )}
                   </div>
-                ))}
-                <div className="flex gap-3">
-                  <button type="submit" className="button-primary px-4 py-3" disabled={saving}>{saving ? "En cours..." : "Enregistrer"}</button>
-                  {editing && <button type="button" onClick={() => { setEditing(null); setForm(emptyForm); }}>Annuler</button>}
                 </div>
               </form>
-            </>
-          )}
-        </section>
-      </main>
+            </Card>
+          </>
+        )}
+      </Card>
+
+      <Modal
+        isOpen={deleteConfirm.isOpen}
+        onClose={() => setDeleteConfirm({ isOpen: false, resultId: null })}
+        title="Supprimer le résultat"
+        message="Êtes-vous sûr de vouloir supprimer ce résultat ? Cette action est irréversible."
+        confirmLabel="Supprimer"
+        cancelLabel="Annuler"
+        variant="danger"
+        onConfirm={confirmDelete}
+        loading={saving}
+      />
     </div>
   );
 }
