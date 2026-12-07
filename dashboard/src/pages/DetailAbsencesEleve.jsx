@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
-import { ajouterAbsence, getAllAbsences, supprimerAbsence } from '../redux/actions/absence.actions';
+import { ajouterAbsence, supprimerAbsence } from '../redux/actions/absence.actions';
 import { getMatieresParClasseAPI } from '../redux/actions/classe.actions';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
@@ -107,7 +107,7 @@ export default function DetailAbsencesEleve() {
         </div>
 
         {error && (
-          <div className="mb-6 p-4 rounded-lg bg-danger-light text-danger text-sm" role="alert">
+          <div className="mb-6 p-4 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm" role="alert">
             {error}
           </div>
         )}

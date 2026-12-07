@@ -8,6 +8,9 @@ import matiereReducer from "./reducers/matiere.reducer";
 import { absenceReducer } from "./reducers/absence.reducer";
 import adminReducer from "./reducers/admin.reducer";
 import annonceReducer from "./reducers/annonce.reducer";
+import messageReducer from "./reducers/message.reducer";
+import rendezVousReducer from "./reducers/rendezVous.reducer";
+import resultatReducer from "./reducers/resultat.reducer";
 import { LOGIN_FAIL, LOGOUT_FAIL, LOGOUT_SUCCESS } from "./constants/auth.constants";
 
 const appReducer = combineReducers({
@@ -20,6 +23,9 @@ const appReducer = combineReducers({
   absence: absenceReducer,
   admin: adminReducer,
   annonce: annonceReducer,
+  message: messageReducer,
+  rendezVous: rendezVousReducer,
+  resultat: resultatReducer,
 });
 
 const rootReducer = (state, action) => {

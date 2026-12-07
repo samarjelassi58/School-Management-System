@@ -9,17 +9,23 @@ import {
   DELETE_MATIERE_REQUEST,
   DELETE_MATIERE_SUCCESS,
   DELETE_MATIERE_FAIL,
+  UPDATE_MATIERE_REQUEST,
+  UPDATE_MATIERE_SUCCESS,
+  UPDATE_MATIERE_FAIL,
 } from "../constants/matiere.constants";
 
 import { MATIERE_API } from "../utils/api";
 
-export const getMatieresAPI = () => async (dispatch) => {
+export const getMatieresAPI = (params = {}) => async (dispatch) => {
   dispatch({ type: GET_MATIERES_REQUEST });
 
   try {
     const token = localStorage.getItem("token");
+    const queryParams = new URLSearchParams();
+    if (params.page) queryParams.append("page", params.page);
+    if (params.limit) queryParams.append("limit", params.limit);
 
-    const { data } = await axios.get(`${MATIERE_API}/getmatieres`, {
+    const { data } = await axios.get(`${MATIERE_API}/getmatieres?${queryParams.toString()}`, {
       headers: { Authorization: `Bearer ${token}` },
     });
 
@@ -53,6 +59,31 @@ export const addMatiereAPI = (matiereData) => async (dispatch) => {
   } catch (error) {
     const errorMessage = error.response?.data?.message || error.message;
     dispatch({ type: ADD_MATIERE_FAIL, payload: errorMessage });
+    throw error;
+  }
+};
+
+export const updateMatiereAPI = (id, matiereData) => async (dispatch) => {
+  dispatch({ type: UPDATE_MATIERE_REQUEST });
+
+  try {
+    const token = localStorage.getItem("token");
+
+    const { data } = await axios.put(
+      `${MATIERE_API}/${id}/updatematiere`,
+      matiereData,
+      {
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+      }
+    );
+
+    dispatch({ type: UPDATE_MATIERE_SUCCESS, payload: data });
+  } catch (error) {
+    const errorMessage = error.response?.data?.message || error.message;
+    dispatch({ type: UPDATE_MATIERE_FAIL, payload: errorMessage });
     throw error;
   }
 };

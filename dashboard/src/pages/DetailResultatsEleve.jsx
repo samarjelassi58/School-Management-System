@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { useDispatch } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import { getMatieresParClasseAPI } from '../redux/actions/classe.actions';
 import { createResult, deleteResult, getStudentResults, updateResult } from '../redux/actions/resultat.actions';
 import { Card } from '../components/ui/Card';
@@ -16,6 +16,7 @@ export default function DetailResultatsEleve() {
   const { idEleve, idClasse } = useParams();
   const dispatch = useDispatch();
   const token = localStorage.getItem('token');
+  const { results: resultatResults, loading: resultatLoading, creating, updating, deleting, error: resultatError } = useSelector((state) => state.resultat || {});
 
   const [results, setResults] = useState(null);
   const [subjects, setSubjects] = useState([]);
@@ -27,15 +28,15 @@ export default function DetailResultatsEleve() {
   const [deleteConfirm, setDeleteConfirm] = useState({ isOpen: false, resultId: null });
 
   const refresh = useCallback(async () => {
-    const data = await getStudentResults(idEleve, token);
+    const data = await dispatch(getStudentResults(idEleve, token));
     setResults(data);
-  }, [idEleve, token]);
+  }, [dispatch, idEleve, token]);
 
   useEffect(() => {
     let active = true;
     setLoading(true);
     setResults(null);
-    Promise.all([getStudentResults(idEleve, token), dispatch(getMatieresParClasseAPI(idClasse, token))])
+    Promise.all([dispatch(getStudentResults(idEleve, token)), dispatch(getMatieresParClasseAPI(idClasse, token))])
       .then(([data, matieres]) => {
         if (active) {
           setResults(data);
@@ -54,8 +55,11 @@ export default function DetailResultatsEleve() {
     setError('');
     try {
       const notes = { note1: Number(form.note1), note2: Number(form.note2) };
-      if (editing) await updateResult(editing, notes, token);
-      else await createResult({ studentId: idEleve, subjectId: form.subjectId, ...notes }, token);
+      if (editing) {
+        await dispatch(updateResult(editing, notes, token));
+      } else {
+        await dispatch(createResult({ studentId: idEleve, subjectId: form.subjectId, ...notes }, token));
+      }
       setForm(emptyForm);
       setEditing(null);
       await refresh();
@@ -74,7 +78,7 @@ export default function DetailResultatsEleve() {
     if (deleteConfirm.resultId) {
       setSaving(true);
       try {
-        await deleteResult(deleteConfirm.resultId, token);
+        await dispatch(deleteResult(deleteConfirm.resultId, token));
         await refresh();
       } catch (err) {
         setError(err.response?.data?.message || err.message);
@@ -98,8 +102,9 @@ export default function DetailResultatsEleve() {
   // Normalisation défensive : garantir student (objet) et results (tableau) pour éviter les TypeError
   const safeResults = {
     ...results,
-    student: results?.student || {},
-    results: Array.isArray(results?.results) ? results.results : [],
+    student: results?.data?.student || results?.student || {},
+    results: Array.isArray(results?.data?.results) ? results.data.results : Array.isArray(results?.results) ? results.results : [],
+    moyenneGenerale: results?.data?.moyenneGenerale || results?.moyenneGenerale || 0,
   };
 
   return (
@@ -117,7 +122,7 @@ export default function DetailResultatsEleve() {
         </div>
 
         {error && (
-          <div className="mb-6 p-4 rounded-lg bg-danger-light text-danger text-sm" role="alert">
+          <div className="mb-6 p-4 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm" role="alert">
             {error}
           </div>
         )}
@@ -149,6 +154,7 @@ export default function DetailResultatsEleve() {
                       <th className="p-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Note 1</th>
                       <th className="p-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Note 2</th>
                       <th className="p-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Moyenne</th>
+                      <th className="p-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Coeff.</th>
                       <th className="p-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Actions</th>
                     </tr>
                   </thead>
@@ -159,6 +165,9 @@ export default function DetailResultatsEleve() {
                         <td className="p-3 text-center">{result.note1}</td>
                         <td className="p-3 text-center">{result.note2}</td>
                         <td className="p-3 text-center font-semibold text-primary">{result.moyenne}</td>
+                        <td className="p-3 text-center">
+                          <Badge variant="default">{result.idmatiere?.coefficient || '-'}</Badge>
+                        </td>
                         <td className="p-3">
                           <div className="flex items-center gap-2">
                             <Button variant="ghost" size="sm" leftIcon="edit" onClick={() => startEdit(result)} disabled={saving}>
@@ -193,7 +202,7 @@ export default function DetailResultatsEleve() {
                     type="number"
                     min="0"
                     max="20"
-                    step="any"
+                    step="0.25"
                     value={form.note1}
                     onChange={(e) => setForm({ ...form, note1: e.target.value })}
                     required
@@ -203,7 +212,7 @@ export default function DetailResultatsEleve() {
                     type="number"
                     min="0"
                     max="20"
-                    step="any"
+                    step="0.25"
                     value={form.note2}
                     onChange={(e) => setForm({ ...form, note2: e.target.value })}
                     required

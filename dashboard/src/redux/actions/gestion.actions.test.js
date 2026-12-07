@@ -64,9 +64,9 @@ describe("absences et résultats", () => {
     axios.put.mockResolvedValue({ data: { result: { _id: "r1", note1: 12 } } });
     axios.delete.mockResolvedValue({});
     expect((await getStudentResults("e1", "jeton")).results).toEqual([]);
-    expect(await createResult({ studentId: "e1", subjectId: "m1", note1: 12, note2: 15 }, "jeton")).toEqual({ _id: "r1" });
-    expect(await updateResult("r1", { note1: 12 }, "jeton")).toEqual({ _id: "r1", note1: 12 });
-    await deleteResult("r1", "jeton");
+    expect(await createResult({ studentId: "e1", subjectId: "m1", note1: 12, note2: 15 }, "jeton")(dispatch)).toEqual({ _id: "r1" });
+    expect(await updateResult("r1", { note1: 12 }, "jeton")(dispatch)).toEqual({ _id: "r1", note1: 12 });
+    await deleteResult("r1", "jeton")(dispatch);
     expect(axios.get.mock.calls[0][0]).toContain("/resultat/eleve/e1");
     expect(axios.post.mock.calls[0][0]).toMatch(/\/resultat$/);
     expect(axios.put.mock.calls[0][0]).toMatch(/\/resultat\/r1$/);

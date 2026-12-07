@@ -1,31 +1,58 @@
-import React from 'react';
+import React, { useEffect } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
 import { Card, CardHeader, CardBody } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { Badge } from '../components/ui/Badge';
 import Icon from '../icons/Icon';
 
 const AdminProfile = () => {
-  const adminData = {
-    nom: 'Martin',
-    prenom: 'Sophie',
-    email: 's.martin@ecole-exemple.fr',
-    telephone: '+33 6 12 34 56 78',
-    role: 'Administrateur principal',
-    dateEmbauche: '15/03/2018',
-    derniereConnexion: "Aujourd'hui à 08:45",
-    ecole: 'École Primaire Les Lilas',
-    permissions: [
-      { name: 'Gestion des utilisateurs', active: true },
-      { name: 'Configuration système', active: true },
-      { name: 'Accès aux rapports', active: true },
-      { name: 'Modification des notes', active: false },
-    ],
-    stats: {
-      lastLoginDevice: 'MacBook Pro (Safari)',
-      loginLocation: 'Paris, France',
-      accountCreated: '15/03/2018',
-    },
-  };
+  const dispatch = useDispatch();
+  const { user, loading: userLoading } = useSelector((state) => state.auth || {});
+  const { stats, loading: statsLoading } = useSelector((state) => state.admin || {});
+
+  // Use real user data from Redux
+  const adminData = React.useMemo(() => {
+    if (!user) return null;
+    return {
+      nom: user.nom || '',
+      prenom: user.prenom || '',
+      email: user.email || user.login || '',
+      telephone: user.telephone || 'Non renseigné',
+      role: user.role === 'admin' ? 'Administrateur' : user.role,
+      dateEmbauche: user.dateCreation ? new Date(user.dateCreation).toLocaleDateString('fr-FR') : 'Non renseignée',
+      derniereConnexion: user.derniereConnexion ? new Date(user.derniereConnexion).toLocaleString('fr-FR') : "Aujourd'hui",
+      ecole: 'Mon Lycée',
+      permissions: [
+        { name: 'Gestion des utilisateurs', active: true },
+        { name: 'Configuration système', active: true },
+        { name: 'Accès aux rapports', active: true },
+        { name: 'Modification des notes', active: true },
+      ],
+      stats: {
+        lastLoginDevice: user.lastLoginDevice || 'Non renseigné',
+        loginLocation: user.loginLocation || 'Non renseignée',
+        accountCreated: user.dateCreation ? new Date(user.dateCreation).toLocaleDateString('fr-FR') : 'Non renseignée',
+      },
+    };
+  }, [user]);
+
+  if (userLoading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="animate-spin h-8 w-8 border-2 border-primary border-t-transparent rounded-full" />
+      </div>
+    );
+  }
+
+  if (!adminData) {
+    return (
+      <div className="text-center py-12">
+        <Icon name="alertCircle" size={48} className="mx-auto text-gray-300 mb-4" />
+        <h3 className="text-lg font-medium text-brand mb-2">Profil non disponible</h3>
+        <p className="text-gray-500">Impossible de charger les informations du profil.</p>
+      </div>
+    );
+  }
 
   return (
     <div>

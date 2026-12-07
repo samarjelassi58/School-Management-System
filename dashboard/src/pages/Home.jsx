@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { getStatsAPI } from '../redux/actions/admin.actions';
 import { KPICard } from '../components/ui/KPICard';
@@ -13,29 +13,12 @@ export default function Home() {
   const dispatch = useDispatch();
   const { stats, loading: statsLoading, error: statsError } = useSelector((state) => state.admin || {});
   const { user } = useSelector((state) => state.auth || {});
-
-  const [annonces, setAnnonces] = useState([]);
-  const [annoncesLoading, setAnnoncesLoading] = useState(true);
+  const { annonces = [], loading: annoncesLoading } = useSelector((state) => state.annonce || {});
 
   // Fetch stats on mount
   useEffect(() => {
     dispatch(getStatsAPI());
   }, [dispatch]);
-
-  // Mock annonces fetch - in real app this would come from an API
-  useEffect(() => {
-    const fetchAnnonces = async () => {
-      try {
-        // TODO: Replace with real API call when annonce actions are available
-        setAnnonces([]);
-      } catch (err) {
-        console.error('Failed to fetch annonces:', err);
-      } finally {
-        setAnnoncesLoading(false);
-      }
-    };
-    fetchAnnonces();
-  }, []);
 
   // Build KPI cards from real stats
   const kpiCards = React.useMemo(() => {
@@ -92,7 +75,20 @@ export default function Home() {
     ];
   }, [stats]);
 
-  // Absences by month (mock - would come from real API)
+  // Use real annonces data for recent announcements
+  const recentAnnonces = React.useMemo(() => {
+    return annonces
+      .slice(0, 5)
+      .map((a) => ({
+        id: a._id,
+        title: a.titre,
+        description: a.contenu,
+        date: new Date(a.createdAt).toLocaleDateString('fr-FR'),
+        type: a.classe ? 'class' : 'general',
+      }));
+  }, [annonces]);
+
+  // Absences by month - use real stats if available, otherwise show placeholder
   const absencesByMonthData = React.useMemo(() => {
     if (!stats || stats.totalEleves === 0) {
       return [
@@ -215,7 +211,7 @@ export default function Home() {
                   <div className="animate-spin h-6 w-6 border-2 border-primary border-t-transparent rounded-full mx-auto mb-2" />
                   <p className="text-gray-500">Chargement des annonces...</p>
                 </div>
-              ) : annonces.length === 0 ? (
+              ) : recentAnnonces.length === 0 ? (
                 <div className="p-8 text-center">
                   <Icon name="notification" size={48} className="mx-auto text-gray-300 mb-4" />
                   <h3 className="text-lg font-medium text-brand mb-2">Aucune annonce</h3>
@@ -227,7 +223,7 @@ export default function Home() {
               ) : (
                 <>
                   <div className="divide-y divide-gray-200">
-                    {annonces.map((notice) => (
+                    {recentAnnonces.map((notice) => (
                       <div key={notice.id} className="p-5 hover:bg-gray-50 transition-colors">
                         <div className="flex items-start gap-4">
                           <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${

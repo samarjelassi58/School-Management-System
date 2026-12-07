@@ -11,12 +11,17 @@ import {
   DELETE_EMPLOI_FAIL,
 } from "../constants/emploi.constants";
 import { EMPLOI_API } from "../utils/api";
-export const getAllEmploisAPI = () => async (dispatch) => {
+
+export const getAllEmploisAPI = (params = {}) => async (dispatch) => {
   dispatch({ type: GET_EMPLOIS_REQUEST });
 
   try {
     const token = localStorage.getItem("token");
-    const { data } = await axios.get(`${EMPLOI_API}/getEmplois`, {
+    const queryParams = new URLSearchParams();
+    if (params.page) queryParams.append("page", params.page);
+    if (params.limit) queryParams.append("limit", params.limit);
+
+    const { data } = await axios.get(`${EMPLOI_API}/getEmplois?${queryParams.toString()}`, {
       headers: {
         Authorization: `Bearer ${token}`,
       },
@@ -48,6 +53,7 @@ export const addEmploiAPI = (formData) => async (dispatch) => {
     );
 
     dispatch({ type: ADD_EMPLOI_SUCCESS, payload: response.data.emploi });
+    return response.data.emploi;
   } catch (error) {
     const errorMessage = error.response?.data?.message || error.message;
     dispatch({ type: ADD_EMPLOI_FAIL, payload: errorMessage });

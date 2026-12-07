@@ -19,11 +19,13 @@ function Annonces() {
   const { classes = [], loading: classesLoading } = useSelector((state) => state.classe || {});
 
   const [showModal, setShowModal] = useState(false);
+  const [showViewModal, setShowViewModal] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState({ isOpen: false, annonceId: null });
   const [form, setForm] = useState({ titre: '', contenu: '', classe: '' });
   const [searchQuery, setSearchQuery] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const [entriesPerPage, setEntriesPerPage] = useState(20);
+  const [selectedAnnonce, setSelectedAnnonce] = useState(null);
 
   const storedToken = localStorage.getItem('token');
 
@@ -49,6 +51,11 @@ function Annonces() {
 
   const handleDelete = (id) => {
     setDeleteConfirm({ isOpen: true, annonceId: id });
+  };
+
+  const handleView = (annonce) => {
+    setSelectedAnnonce(annonce);
+    setShowViewModal(true);
   };
 
   const confirmDelete = async () => {
@@ -85,7 +92,7 @@ function Annonces() {
   ];
 
   const actions = [
-    { label: 'Voir', onClick: () => {}, variant: 'ghost', icon: 'eye' },
+    { label: 'Voir', onClick: handleView, variant: 'ghost', icon: 'eye' },
     { label: 'Supprimer', onClick: handleDelete, variant: 'danger', icon: 'trash' },
   ];
 
@@ -93,6 +100,15 @@ function Annonces() {
     { value: '', label: 'Toutes classes (générale)' },
     ...classes.map((c) => ({ value: c._id, label: c.nom })),
   ];
+
+  const formatDate = (dateStr) => {
+    if (!dateStr) return '';
+    return new Date(dateStr).toLocaleDateString('fr-FR', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+    });
+  };
 
   return (
     <div>
@@ -214,6 +230,40 @@ function Annonces() {
         variant="danger"
         loading={deleting}
       />
+
+      <Modal
+        isOpen={showViewModal}
+        onClose={() => { setShowViewModal(false); setSelectedAnnonce(null); }}
+        title={selectedAnnonce?.titre || 'Détail de l\'annonce'}
+        size="lg"
+        footer={
+          <Button variant="outline" onClick={() => { setShowViewModal(false); setSelectedAnnonce(null); }}>Fermer</Button>
+        }
+      >
+        {selectedAnnonce && (
+          <div className="space-y-6">
+            <div className="bg-gray-50 p-4 rounded-lg">
+              <p className="text-sm text-gray-500 mb-1">Auteur</p>
+              <p className="font-medium">{selectedAnnonce.auteur?.prenom} {selectedAnnonce.auteur?.nom}</p>
+              <p className="text-sm text-gray-500">{selectedAnnonce.auteur?.role === 'admin' ? 'Administrateur' : 'Autre'}</p>
+            </div>
+            <div className="bg-gray-50 p-4 rounded-lg">
+              <p className="text-sm text-gray-500 mb-1">Classe concernée</p>
+              <p className="font-medium">{selectedAnnonce.classe?.nom || 'Générale (toutes les classes)'}</p>
+            </div>
+            <div className="bg-gray-50 p-4 rounded-lg">
+              <p className="text-sm text-gray-500 mb-1">Date de publication</p>
+              <p className="font-medium">{formatDate(selectedAnnonce.createdAt)}</p>
+            </div>
+            <div className="border-t pt-4">
+              <h4 className="font-medium mb-3">Contenu</h4>
+              <div className="prose prose-sm max-w-none whitespace-pre-wrap text-gray-900">
+                {selectedAnnonce.contenu}
+              </div>
+            </div>
+          </div>
+        )}
+      </Modal>
     </div>
   );
 }

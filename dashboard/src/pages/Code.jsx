@@ -4,24 +4,84 @@ import { Button } from '../components/ui/Button';
 import { Badge } from '../components/ui/Badge';
 import Icon from '../icons/Icon';
 
+// Test credentials from backend seeding
 const testCredentials = {
-  admin: { login: 'demo.admin', motDePasse: 'DemoAdmin123!' },
-  parent: { login: 'demo.parent', motDePasse: 'DemoParent123!' },
-  eleve: { login: 'demo.student', motDePasse: 'DemoStudent123!' },
+  admin: { login: 'admin@ecole.fr', motDePasse: 'Admin123!' },
+  parent: { login: 'parent@ecole.fr', motDePasse: 'Parent123!' },
+  eleve: { login: 'eleve@ecole.fr', motDePasse: 'Eleve123!' },
 };
 
+// Actual backend routes from the controllers/routes
 const routes = [
-  { role: 'admin', method: 'POST', route: '/api/auth/login', desc: 'Connexion administrateur' },
+  // Auth
+  { role: 'all', method: 'POST', route: '/api/auth/login', desc: 'Connexion' },
+  { role: 'all', method: 'POST', route: '/api/auth/register', desc: 'Inscription (si ouvert)' },
+
+  // Admin
   { role: 'admin', method: 'GET', route: '/api/admin/stats', desc: 'Statistiques du tableau de bord' },
-  { role: 'admin', method: 'GET', route: '/api/eleves', desc: 'Liste des élèves' },
-  { role: 'admin', method: 'GET', route: '/api/parents', desc: 'Liste des parents' },
-  { role: 'admin', method: 'GET', route: '/api/classes', desc: 'Liste des classes' },
-  { role: 'admin', method: 'GET', route: '/api/matieres', desc: 'Liste des matières' },
-  { role: 'admin', method: 'GET', route: '/api/emplois', desc: 'Liste des emplois du temps' },
-  { role: 'admin', method: 'GET', route: '/api/absences', desc: 'Liste des absences' },
-  { role: 'admin', method: 'GET', route: '/api/resultats', desc: 'Liste des résultats' },
-  { role: 'parent', method: 'GET', route: '/api/parent/:id/enfants', desc: 'Enfants du parent connecté' },
-  { role: 'eleve', method: 'GET', route: '/api/eleves/:id', desc: 'Informations élève' },
+  { role: 'admin', method: 'GET', route: '/api/admin/stats', desc: 'Statistiques (élèves, classes, absences)' },
+
+  // Annonces
+  { role: 'admin', method: 'GET', route: '/api/annonce', desc: 'Liste des annonces (paginée)' },
+  { role: 'admin', method: 'POST', route: '/api/annonce', desc: 'Créer une annonce' },
+  { role: 'admin', method: 'DELETE', route: '/api/annonce/:id', desc: 'Supprimer une annonce' },
+
+  // Messages
+  { role: 'admin', method: 'GET', route: '/api/message', desc: 'Liste des fils de messages' },
+  { role: 'admin', method: 'POST', route: '/api/message/admin', desc: 'Créer un message (admin → parent)' },
+  { role: 'admin', method: 'POST', route: '/api/message/:messageId/reponse', desc: 'Répondre à un message' },
+  { role: 'parent', method: 'PATCH', route: '/api/message/:messageId/lu', desc: 'Marquer comme lu' },
+
+  // Rendez-vous
+  { role: 'admin', method: 'GET', route: '/api/rendezVous', desc: 'Liste des rendez-vous (filtre statut)' },
+  { role: 'admin', method: 'PATCH', route: '/api/rendezVous/:id', desc: 'Mettre à jour statut/créneau/réponse' },
+  { role: 'parent', method: 'POST', route: '/api/rendezVous', desc: 'Demander un rendez-vous' },
+
+  // Élèves
+  { role: 'admin', method: 'GET', route: '/api/student/getstudents', desc: 'Liste des élèves (paginée, recherche)' },
+  { role: 'admin', method: 'POST', route: '/api/student/student', desc: 'Créer un élève' },
+  { role: 'admin', method: 'PUT', route: '/api/student/:id/update', desc: 'Modifier un élève' },
+  { role: 'admin', method: 'DELETE', route: '/api/student/:id/delete', desc: 'Supprimer un élève' },
+
+  // Parents
+  { role: 'admin', method: 'GET', route: '/api/parent/getparents', desc: 'Liste des parents' },
+  { role: 'admin', method: 'POST', route: '/api/parent/addParent', desc: 'Créer un parent avec enfants' },
+  { role: 'admin', method: 'PUT', route: '/api/parent/:id/updateParent', desc: 'Modifier un parent' },
+  { role: 'admin', method: 'DELETE', route: '/api/parent/:id/deleteParent', desc: 'Supprimer un parent' },
+  { role: 'admin', method: 'POST', route: '/api/parent/:parentId/enfants', desc: 'Associer des enfants' },
+  { role: 'admin', method: 'DELETE', route: '/api/parent/:parentId/:studentId/enfants', desc: 'Dissocier un enfant' },
+
+  // Classes
+  { role: 'admin', method: 'GET', route: '/api/classe/list', desc: 'Liste des classes (avec élèves)' },
+  { role: 'admin', method: 'POST', route: '/api/classe/add', desc: 'Créer une classe' },
+  { role: 'admin', method: 'PUT', route: '/api/classe/update/:id', desc: 'Modifier une classe' },
+  { role: 'admin', method: 'DELETE', route: '/api/classe/delete/:id', desc: 'Supprimer une classe' },
+  { role: 'admin', method: 'GET', route: '/api/classe/:id/matieres', desc: 'Matières d\'une classe' },
+
+  // Matières
+  { role: 'admin', method: 'GET', route: '/api/matiere/getmatieres', desc: 'Liste des matières (paginée)' },
+  { role: 'admin', method: 'POST', route: '/api/matiere/addmatiere', desc: 'Créer une matière' },
+  { role: 'admin', method: 'PUT', route: '/api/matiere/:id/updatematiere', desc: 'Modifier une matière' },
+  { role: 'admin', method: 'DELETE', route: '/api/matiere/:id/deletematiere', desc: 'Supprimer une matière' },
+
+  // Emplois du temps
+  { role: 'admin', method: 'GET', route: '/api/emploi/getEmplois', desc: 'Liste des emplois du temps' },
+  { role: 'admin', method: 'POST', route: '/api/emploi/addEmploi', desc: 'Ajouter emploi (upload image)' },
+  { role: 'admin', method: 'DELETE', route: '/api/emploi/deleteEmploi/:id', desc: 'Supprimer un emploi' },
+  { role: 'admin', method: 'GET', route: '/api/emploi/classe/:classId', desc: 'Emploi d\'une classe' },
+
+  // Absences
+  { role: 'admin', method: 'GET', route: '/api/absence/getabsences', desc: 'Liste des absences (paginée)' },
+  { role: 'admin', method: 'POST', route: '/api/absence/addabsence', desc: 'Enregistrer une absence' },
+  { role: 'admin', method: 'DELETE', route: '/api/absence/deleteabsence/:id', desc: 'Supprimer une absence' },
+  { role: 'all', method: 'GET', route: '/api/absence/:ideleve/:idmatiere', desc: 'Absence élève/matière' },
+
+  // Résultats
+  { role: 'admin', method: 'GET', route: '/api/resultat/classe/:classId', desc: 'Résultats d\'une classe' },
+  { role: 'admin', method: 'POST', route: '/api/resultat', desc: 'Créer un résultat' },
+  { role: 'admin', method: 'PUT', route: '/api/resultat/:id', desc: 'Modifier un résultat' },
+  { role: 'admin', method: 'DELETE', route: '/api/resultat/:id', desc: 'Supprimer un résultat' },
+  { role: 'all', method: 'GET', route: '/api/resultat/eleve/:studentId', desc: 'Résultats d\'un élève' },
 ];
 
 function Code() {
@@ -86,7 +146,7 @@ function Code() {
                     <Badge variant="default" size="sm">{r.role}</Badge>
                   </td>
                   <td className="p-3 font-mono text-xs">
-                    <Badge variant={r.method === 'GET' ? 'success' : r.method === 'POST' ? 'info' : 'warning'} size="sm">
+                    <Badge variant={r.method === 'GET' ? 'success' : r.method === 'POST' ? 'info' : r.method === 'PUT' || r.method === 'PATCH' ? 'warning' : 'danger'} size="sm">
                       {r.method}
                     </Badge>
                   </td>
@@ -104,13 +164,24 @@ function Code() {
           <h2 className="text-lg font-bold text-brand">Exemple de code (JavaScript)</h2>
         </div>
         <div className="bg-gray-900 rounded-lg p-6 overflow-x-auto">
-          <pre className="font-mono text-sm text-green-300"><code>{`const response = await fetch("http://localhost:5000/api/auth/login", {
+          <pre className="font-mono text-sm text-green-300"><code>{`// Connexion admin
+const response = await fetch("http://localhost:5000/api/auth/login", {
   method: "POST",
   headers: { "Content-Type": "application/json" },
-  body: JSON.stringify({ login: "admin@example.com", motDePasse: "Admin123!" }),
+  body: JSON.stringify({ login: "admin@ecole.fr", motDePasse: "Admin123!" }),
 });
 const data = await response.json();
-const token = data.token;`}</code></pre>
+const token = data.token;
+
+// Récupérer les statistiques
+const stats = await fetch("http://localhost:5000/api/admin/stats", {
+  headers: { "Authorization": \`Bearer \${token}\` },
+}).then(r => r.json());
+
+// Lister les élèves
+const eleves = await fetch("http://localhost:5000/api/student/getstudents", {
+  headers: { "Authorization": \`Bearer \${token}\` },
+}).then(r => r.json());`}</code></pre>
         </div>
       </Card>
     </div>
