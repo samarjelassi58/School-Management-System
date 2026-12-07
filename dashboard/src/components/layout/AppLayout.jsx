@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Outlet } from 'react-router-dom';
 import Header from './Header';
 import AppSidebar from './AppSidebar';
+import { colors, layout } from '../../styles/designTokens';
 
 class ErrorBoundary extends React.Component {
   constructor(props) {
@@ -29,35 +30,88 @@ class ErrorBoundary extends React.Component {
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-bg flex items-center justify-center p-6">
-          <div className="surface-card w-full max-w-md p-8 text-center">
-            <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-danger/10">
-              <svg className="text-danger" size={48} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <div
+          className="min-h-screen flex items-center justify-center p-6"
+          style={{ backgroundColor: colors.bg }}
+        >
+          <div
+            className="w-full max-w-md p-8 text-center rounded-xl"
+            style={{
+              backgroundColor: colors.bgCard,
+              boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.1)',
+            }}
+          >
+            <div
+              className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full"
+              style={{ backgroundColor: `${colors.danger}20` }}
+            >
+              <svg
+                className="text-red-600"
+                width="48"
+                height="48"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+              >
                 <circle cx="12" cy="12" r="10" />
                 <line x1="12" y1="8" x2="12" y2="12" />
                 <line x1="12" y1="16" x2="12.01" y2="16" />
               </svg>
             </div>
-            <h1 className="text-xl font-bold text-brand mb-2">Une erreur est survenue</h1>
-            <p className="text-gray-500 mb-6">L'application a rencontré un problème inattendu.</p>
+            <h1
+              className="text-xl font-bold mb-2"
+              style={{ color: colors.text.primary }}
+            >
+              Une erreur est survenue
+            </h1>
+            <p style={{ color: colors.text.secondary }} className="mb-6">
+              L'application a rencontré un problème inattendu.
+            </p>
             <div className="flex flex-col sm:flex-row gap-3 justify-center">
               <button
                 onClick={this.handleReload}
-                className="button-primary px-5 py-3"
+                className="px-5 py-3 font-medium rounded-lg transition-colors text-white"
+                style={{ backgroundColor: colors.primary }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.backgroundColor = colors.primaryDark;
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.backgroundColor = colors.primary;
+                }}
               >
                 Recharger la page
               </button>
               <button
                 onClick={this.handleGoHome}
-                className="rounded-2xl border border-gray-200 px-5 py-3 text-brand hover:bg-gray-50"
+                className="px-5 py-3 font-medium rounded-lg transition-colors"
+                style={{
+                  borderColor: colors.border.default,
+                  borderWidth: '1px',
+                  color: colors.text.primary,
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.backgroundColor = colors.gray50;
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.backgroundColor = 'transparent';
+                }}
               >
                 Retour à l'accueil
               </button>
             </div>
             {process.env.NODE_ENV === 'development' && this.state.error && (
-              <details className="mt-6 text-left text-xs text-gray-500">
-                <summary className="cursor-pointer mb-2">Détails de l'erreur (dev)</summary>
-                <pre className="bg-gray-100 p-3 rounded overflow-auto max-h-64 text-left">
+              <details className="mt-6 text-left text-xs" style={{ color: colors.text.secondary }}>
+                <summary className="cursor-pointer mb-2">
+                  Détails de l'erreur (dev)
+                </summary>
+                <pre
+                  className="p-3 rounded overflow-auto max-h-64"
+                  style={{
+                    backgroundColor: colors.gray100,
+                    color: colors.text.secondary,
+                  }}
+                >
                   {this.state.error.toString()}
                   {this.state.errorInfo?.componentStack}
                 </pre>
@@ -93,24 +147,36 @@ const AppLayout = () => {
 
   return (
     <ErrorBoundary>
-      <div className="min-h-screen bg-bg">
+      <div
+        className="min-h-screen"
+        style={{ backgroundColor: colors.bg }}
+      >
         {/* Mobile backdrop */}
         {isMobile && isSidebarOpen && (
           <div
-            className="fixed inset-0 z-[var(--z-sidebar)] bg-black/50 lg:hidden"
+            className="fixed inset-0 bg-black/50 lg:hidden"
             onClick={handleSidebarClose}
+            style={{ zIndex: layout.zIndex.fixed - 1 }}
             aria-hidden="true"
           />
         )}
 
         <div className="flex min-h-screen">
-          {/* Sidebar - always rendered, positioning handled by AppSidebar */}
+          {/* Sidebar - always fixed on desktop/mobile */}
           <AppSidebar isOpen={isSidebarOpen} onClose={handleSidebarClose} isMobile={isMobile} />
 
-          {/* Main content area */}
-          <div className="flex-1 flex flex-col min-w-0 lg:ml-0">
+          {/* Main content area - offset by sidebar width on desktop */}
+          <div
+            className="flex-1 flex flex-col min-w-0"
+            style={{
+              marginLeft: isMobile ? 0 : layout.sidebarWidth,
+            }}
+          >
             <Header onMenuClick={handleSidebarToggle} isMobile={isMobile} />
-            <main className="flex-1 container-main py-8 pt-20">
+            <main
+              className="flex-1 mx-auto w-full max-w-7xl px-4 lg:px-6 py-8"
+              style={{ paddingBottom: '2rem' }}
+            >
               <Outlet />
             </main>
           </div>
