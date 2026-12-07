@@ -7,6 +7,7 @@
     "dev": "nodemon server.js",
     "create-admin": "node scripts/create-admin.js",
     "seed:demo": "node scripts/seed-demo.js",
+     "seed:full": "node scripts/seed-full.js",
     "test": "jest",
     "test:unit": "jest --selectProjects unit",
     "test:integration": "jest --selectProjects integration",

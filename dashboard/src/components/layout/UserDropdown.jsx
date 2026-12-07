@@ -58,7 +58,7 @@ const UserDropdown = () => {
         aria-expanded={isOpen}
         aria-haspopup="true"
       >
-        <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-white font-medium text-sm">
+        <div className="flex h-8 w-8 items-center justify-center rounded-full text-white font-medium text-sm" style={{ backgroundColor: '#5B3EEB' }}>
           {userInitials}
         </div>
         <span className="hidden sm:block text-sm font-semibold text-brand">{user?.nom}</span>
